@@ -19,9 +19,10 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=i=>document.getElementById(i),el=(p,t,x="")=>{const n=document.createElement(t);n.textContent=x;p.appendChild(n);return n};
 const PAYER="https://katanga-assurance.web.app/paiements.html?type=abonnement_parent&id=";
 const dire=e=>$("msg").textContent="Échec : "+(e.code||e.message);
+function choixCompte(){const g=new GoogleAuthProvider();g.setCustomParameters({prompt:"select_account"});return g}
 const temps=v=>v&&v.toDate?v.toDate():new Date(v||0);
 const fin=v=>{const d=temps(v);if(typeof v==="string"&&v.length===10)d.setHours(23,59,59);return d};
-$("go").onclick=()=>(sessionStorage.setItem("viaGoogle","1"),signInWithPopup)(auth,new GoogleAuthProvider()).catch(dire);
+$("go").onclick=()=>(sessionStorage.setItem("viaGoogle","1"),signInWithPopup)(auth,choixCompte()).catch(dire);
 onAuthStateChanged(auth,u=>{const ok=u&&!u.isAnonymous;if(!ok)$("tete").hidden=false;$("go").hidden=!!ok;$("vue").textContent="";if(ok)verrou(u).catch(dire)});
 async function verrou(u){
   const V=$("vue"),cle="code_"+u.uid;
