@@ -219,10 +219,10 @@ select#sch{font-size:15px;padding:10px;border:1px solid #B8C2D1;font-weight:500}
 <style>/* mobile, accessibilité, performance */img,video{max-width:100%;height:auto}html{-webkit-text-size-adjust:100%}body{overflow-wrap:anywhere}input,textarea,select{font-size:16px;max-width:100%}button,.btn,[role=button],input[type=submit]{min-height:44px}:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}table{max-width:100%}@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style></head>
 <body>
 <header>
-  <div class="brand"><img src="image/ripservicelogo_3.jpg" alt="Logo RIP Service" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='image/ripservicelogo_3.png'}else{this.style.visibility='hidden'}"><div><b>RIP Service école</b><span>Abonnement des parents</span></div><a class="back" href="parent.html#enseignement">← Accueil école</a></div>
+  <div class="brand"><img src="image/ripservicelogo_3.jpg" alt="Logo RIP Service" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='image/ripservicelogo_3.png'}else{this.style.visibility='hidden'}"><div><b>École Parents</b><span>Inscription gratuite</span></div><a class="back" href="parent.html">← Mon tableau</a></div>
 </header>
 <main id="app"></main>
-<div style="max-width:640px;margin:-40px auto 40px;padding:0 16px"><a class="btn" href="parent.html#enseignement">← Retour à l'accueil école</a></div>
+<div style="max-width:640px;margin:-40px auto 40px;padding:0 16px"><a class="btn" href="parent.html">← Retour</a></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -379,7 +379,7 @@ function steps(){return ''}
 
 /* ================= ÉTAPE 1 : INFORMATIONS ================= */
 function v1(){
-  var h='<div><h1>Je m\'abonne</h1><p class="muted" style="margin:6px 0 0">Remplissez vos informations et choisissez l\'école de votre enfant : les services et les tarifs s\'affichent selon l\'école.</p></div>';
+  var h='<div><h1>Inscrire mon enfant</h1><p class="muted" style="margin:6px 0 0">Remplissez vos informations et choisissez l\'école de votre enfant : l\'inscription est gratuite.</p></div>';
   if(UI.errors.length)h+='<div class="err" role="alert">'+UI.errors.map(esc).join('<br>')+'</div>';
   h+='<form id="f1" class="f" novalidate>';
   h+='<section class="card"><h2>L\'école</h2>';
@@ -595,8 +595,8 @@ loadSchools();
 </script>
 <script>
 /* Abonnement réservé au parent connecté avec Google */
-addEventListener('load',function(){if(location.search||typeof firebase==='undefined'||!firebase.auth)return;
-  var stop=firebase.auth().onAuthStateChanged(function(u){setTimeout(function(){stop()});if(!u||u.isAnonymous)location.replace('parent.html')})});
+addEventListener('load',function(){if(/retour|id=/.test(location.search)||typeof firebase==='undefined'||!firebase.auth)return;
+  var stop=firebase.auth().onAuthStateChanged(function(u){setTimeout(function(){stop()});if(!u||u.isAnonymous||!sessionStorage.getItem('code_'+u.uid))location.replace('parent.html')})});
 </script>
 </body>
 </html>
