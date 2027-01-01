@@ -1,0 +1,46 @@
+<!doctype html><html lang="fr"><head><link rel="manifest" href="parent.webmanifest"><script src="installer.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mes enfants</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f5;color:#14231b}main{max-width:500px;margin:auto;padding:16px}h1{color:#087443}section{background:#fff;border:1px solid #d5e2da;border-radius:12px;padding:12px;margin-top:12px}
+button,a.b{display:inline-block;font:inherit;background:#087443;color:#fff;border:0;border-radius:8px;padding:11px 14px;margin-top:8px;text-decoration:none}small{color:#52665a}p{white-space:pre-wrap}</style></head><body><main>
+<h1>Mes enfants</h1><button id="go">Se connecter avec Google</button><div id="vue"></div><p id="msg"></p></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDocs,updateDoc,collection,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAGo_c7uWJIpWCcdwURby0xNiEHAf4pxoY",authDomain:"ripservice-ad8be.firebaseapp.com",projectId:"ripservice-ad8be",storageBucket:"ripservice-ad8be.firebasestorage.app",messagingSenderId:"574515535232",appId:"1:574515535232:web:59a7179dc9333ecb94b565"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=i=>document.getElementById(i),el=(p,t,x="")=>{const n=document.createElement(t);n.textContent=x;p.appendChild(n);return n};
+const PAYER="https://katanga-assurance.web.app/paiements.html?type=abonnement_parent&id=";
+const dire=e=>$("msg").textContent="Échec : "+(e.code||e.message);
+const temps=v=>v&&v.toDate?v.toDate():new Date(v||0);
+const fin=v=>{const d=temps(v);if(typeof v==="string"&&v.length===10)d.setHours(23,59,59);return d};
+$("go").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(dire);
+onAuthStateChanged(auth,u=>{const ok=u&&!u.isAnonymous;$("go").hidden=!!ok;$("vue").textContent="";if(ok)charger(u).catch(dire)});
+async function charger(u){
+  const V=$("vue");el(V,"div",u.email);
+  el(V,"button","Actualiser").onclick=()=>{V.textContent="";charger(u).catch(dire)};
+  el(V,"button","Se déconnecter").onclick=()=>signOut(auth);
+  const q=await getDocs(query(collection(db,"abonnementsParents"),where("parentUid","==",u.uid)));
+  for(const a of q.docs){
+    const d=a.data(),S=el(V,"section"),actif=d.statut==="actif"&&fin(d.fin)>new Date();
+    el(S,"h2",d.ecoleNom||d.schoolNom||d.ecole||"École");
+    el(S,"small",(d.enfants||[]).map(e=>e.nom+(e.classe?" ("+e.classe+")":"")).join(", "));
+    if(!actif){
+      el(S,"p",d.statut==="actif"?"Votre abonnement est arrivé à échéance. Payez pour continuer.":"Abonnement en attente de paiement.");
+      const b=el(S,"button","Payer l’abonnement");
+      b.onclick=async()=>{try{if(d.statut==="actif")await updateDoc(doc(db,"abonnementsParents",a.id),{statut:"en_attente_paiement"});location.href=PAYER+encodeURIComponent(a.id)}catch(e){dire(e)}};
+      continue;
+    }
+    el(S,"div","Abonnement actif jusqu’au "+fin(d.fin).toLocaleDateString("fr-FR"));
+    try{
+      const [m,b]=await Promise.all(["echanges","bulletins"].map(n=>getDocs(collection(db,"abonnementsParents",a.id,n))));
+      el(S,"h3","Informations de l’école");
+      m.docs.map(x=>x.data()).sort((x,y)=>temps(y.creeLe)-temps(x.creeLe)).forEach(x=>{el(S,"h4",(x.sujet||"Message")+(x.eleveNom?" · "+x.eleveNom:""));el(S,"small",temps(x.creeLe).toLocaleString("fr-FR"));el(S,"p",x.texte||"")});
+      if(m.empty)el(S,"div","Rien pour le moment.");
+      el(S,"h3","Points");
+      b.forEach(x=>{const k=x.data(),D=el(S,"details");el(D,"summary",k.eleve+" · "+k.classe);(k.periodes||[]).forEach(p=>{el(D,"h4",p.nom);p.lignes.forEach(l=>el(D,"div",l.c+" : "+l.n+(l.max?" / "+l.max:"")))})});
+      if(b.empty)el(S,"div","Aucun point publié.");
+    }catch(e){el(S,"p","Lecture impossible : "+(e.code||e.message))}
+  }
+  const n=el(V,"a","Ajouter un abonnement");n.className="b";n.href="abonnement-parent.html";
+}
+</script></body></html>

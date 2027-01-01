@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tarifs des abonnements</title>
+<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:16px}section{border:1px solid #ccd;border-radius:10px;padding:12px;margin-top:12px}input,button{font:inherit;padding:8px;margin-top:6px}</style></head><body>
+<h1>Tarifs des abonnements</h1><div id="login"><input id="em" type="email" placeholder="E-mail admin"> <input id="pw" type="password" placeholder="Mot de passe"> <button id="go">Se connecter</button></div><p id="msg"></p><div id="vue"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDocs,updateDoc,collection} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAGo_c7uWJIpWCcdwURby0xNiEHAf4pxoY",authDomain:"ripservice-ad8be.firebaseapp.com",projectId:"ripservice-ad8be",storageBucket:"ripservice-ad8be.firebasestorage.app",messagingSenderId:"574515535232",appId:"1:574515535232:web:59a7179dc9333ecb94b565"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=i=>document.getElementById(i),el=(p,t,x="")=>{const n=document.createElement(t);n.textContent=x;p.appendChild(n);return n};
+const dire=e=>$("msg").textContent="Échec : "+(e.code||e.message),liste=o=>Object.entries(o||{}).map(([k,v])=>k+" "+v).join(", ");
+$("go").onclick=()=>signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value).catch(dire);
+onAuthStateChanged(auth,u=>{if(u&&!u.isAnonymous){$("login").hidden=true;charger().catch(dire)}});
+async function charger(){
+  const V=$("vue");V.textContent="";
+  const [ec,ab]=await Promise.all(["schools","abonnementsParents"].map(n=>getDocs(collection(db,n))));
+  ec.forEach(s=>{const d=s.data(),p=d.abonnementParents;if(!p)return;const S=el(V,"section");
+    el(S,"h3",d.nom||s.id);el(S,"div","Proposé (par mois) : "+liste(p.services)+" "+(p.devise||""));
+    el(S,"div",d.abonnementValide?"Validé : "+liste(d.abonnementValide.services)+" · ajout "+d.abonnementValide.marge:"Pas encore validé");
+    const du={};ab.forEach(a=>{const x=a.data();if(x.schoolId===s.id&&x.partEcole){const k=x.devise||"";du[k]=du[k]||[0,0];du[k][0]+=x.partEcole;du[k][1]+=x.partPlateforme||0}});
+    Object.entries(du).forEach(([k,v])=>el(S,"div","Cumul encaissé : école "+v[0]+" "+k+" · plateforme "+v[1]+" "+k));
+    el(S,"div","Ajout de la plateforme par élève et par mois :");const m=el(S,"input");m.type="number";m.min=0;m.value=d.abonnementValide?d.abonnementValide.marge:500;
+    el(S,"button","Valider").onclick=()=>updateDoc(doc(db,"schools",s.id),{abonnementValide:{services:p.services||{},devise:p.devise||"CDF",marge:Number(m.value)||0}}).then(charger).catch(dire);
+  });
+}
+</script></body></html>

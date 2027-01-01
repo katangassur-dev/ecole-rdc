@@ -1,9 +1,9 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coordination</title>
-<link rel="manifest" href="ecole.webmanifest"><meta name="theme-color" content="#087443">
+<!doctype html><html lang="fr"><head><link rel="manifest" href="coordination.webmanifest"><script src="installer.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coordination</title>
+<meta name="theme-color" content="#087443">
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f5;color:#14231b}main{max-width:520px;margin:auto;padding:16px}h1{color:#087443;font-size:1.4rem}
 input,select,button{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;box-sizing:border-box}input,select{width:100%;margin-top:8px}button{background:#087443;color:#fff;margin-top:8px}
 section{background:#fff;border:1px solid #d5e2da;border-radius:12px;padding:12px;margin-top:12px}.h{display:none}</style></head><body><main>
-<a href="app-ecole.html">← Accueil</a><h1>Coordination</h1>
+<h1>Coordination</h1>
 <section id="login"><input id="em" type="email" placeholder="E-mail"><input id="pw" type="password" placeholder="Mot de passe"><button id="go">Se connecter</button></section>
 <div id="liste"></div><p id="msg"></p></main>
 <script type="module">
@@ -13,7 +13,7 @@ import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,collection,query,where}
 const firebaseConfig={apiKey:"AIzaSyAGo_c7uWJIpWCcdwURby0xNiEHAf4pxoY",authDomain:"ripservice-ad8be.firebaseapp.com",projectId:"ripservice-ad8be",storageBucket:"ripservice-ad8be.firebasestorage.app",messagingSenderId:"574515535232",appId:"1:574515535232:web:59a7179dc9333ecb94b565"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),second=getAuth(initializeApp(firebaseConfig,"creation"));
 const $=i=>document.getElementById(i),say=t=>$("msg").textContent=t,el=(p,t,x="")=>{const n=document.createElement(t);n.textContent=x;p.appendChild(n);return n};
-const DIR=["prefet","directeur","chef","chef_etablissement"];let moi;
+const IDS=['presence', 'messages', 'contact', 'points', 'obs'];const DIR=["prefet","directeur","chef","chef_etablissement"];let moi;
 const dire=e=>say("Échec : "+(e.code||e.message));
 $("go").onclick=()=>signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value).catch(dire);
 onAuthStateChanged(auth,async u=>{
@@ -34,6 +34,10 @@ async function charger(){
     const [users,classes]=await Promise.all([q("users"),q("classes")]);
     const tous=users.docs.map(x=>({id:x.id,...x.data()}));
     el(S,"div",tous.filter(x=>x.role==="titulaire").length+" enseignant(s) · "+classes.size+" classe(s)");
+    el(S,"button","Fixer les tarifs (par mois)").onclick=()=>{
+      const services={};for(const k of IDS){const v=prompt("Prix du service « "+k+" » en CDF (0 = non proposé)",(s.data().abonnementParents||{}).services?.[k]||0);if(v===null)return;services[k]=Number(v)||0}
+      updateDoc(doc(db,"schools",s.id),{abonnementParents:{services,devise:"CDF"}}).then(()=>say("Tarifs envoyés à l’administrateur.")).catch(dire);
+    };
     el(S,"h4","Préfets et directeurs");
     tous.filter(x=>DIR.includes(x.role)).forEach(x=>{
       const r=el(S,"div",(x.nom||x.id)+" ("+x.role+")"+(x.actif===false?" · désactivé":"")+" ");

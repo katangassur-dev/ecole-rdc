@@ -219,10 +219,10 @@ select#sch{font-size:15px;padding:10px;border:1px solid #B8C2D1;font-weight:500}
 <style>/* mobile, accessibilité, performance */img,video{max-width:100%;height:auto}html{-webkit-text-size-adjust:100%}body{overflow-wrap:anywhere}input,textarea,select{font-size:16px;max-width:100%}button,.btn,[role=button],input[type=submit]{min-height:44px}:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}table{max-width:100%}@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style></head>
 <body>
 <header>
-  <div class="brand"><img src="image/ripservicelogo_3.jpg" alt="Logo RIP Service" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='image/ripservicelogo_3.png'}else{this.style.visibility='hidden'}"><div><b>RIP Service école</b><span>Abonnement des parents</span></div><a class="back" href="accueil.html#enseignement">← Accueil école</a></div>
+  <div class="brand"><img src="image/ripservicelogo_3.jpg" alt="Logo RIP Service" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='image/ripservicelogo_3.png'}else{this.style.visibility='hidden'}"><div><b>RIP Service école</b><span>Abonnement des parents</span></div><a class="back" href="parent.html#enseignement">← Accueil école</a></div>
 </header>
 <main id="app"></main>
-<div style="max-width:640px;margin:-40px auto 40px;padding:0 16px"><a class="btn" href="accueil.html#enseignement">← Retour à l'accueil école</a></div>
+<div style="max-width:640px;margin:-40px auto 40px;padding:0 16px"><a class="btn" href="parent.html#enseignement">← Retour à l'accueil école</a></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -289,7 +289,7 @@ function loadSchools(){
 firebase.initializeApp(firebaseConfig);
     firebase.firestore().collection('schools').where('statut','==','actif').get().then(function(q){
       var l=[];q.forEach(function(d){var x=window.__net(d.data());if(!x.nom)return;var ab=x.abonnementParents||{};
-        l.push({id:d.id,nom:x.nom,ville:x.ville||'',province:x.province||'',commune:x.commune||'',adresse:x.adresse||x.adresseComplete||'',devise:ab.devise||CONFIG.devise,tarifs:ab.services||{},partEcolePct:(typeof x.partEcolePct==='number')?x.partEcolePct:null})});
+        l.push({id:d.id,nom:x.nom,ville:x.ville||'',province:x.province||'',commune:x.commune||'',adresse:x.adresse||x.adresseComplete||'',devise:ab.devise||CONFIG.devise,tarifs:(x.abonnementValide||{}).services||{},marge:Number((x.abonnementValide||{}).marge)||0,partEcolePct:(typeof x.partEcolePct==='number')?x.partEcolePct:null})});
       l.sort(function(a,b){return a.nom.localeCompare(b.nom,'fr')});
       UI.ecoles=l;render();
     }).catch(function(e){UI.ecoles=[];UI.loadErr=e&&e.code?e.code:'erreur';render()});
@@ -314,7 +314,7 @@ function fbSave(ab,first){
     if(ab.debut){o.debut=ab.debut;o.fin=ab.fin}
     if(first)o.creeLe=firebase.firestore.FieldValue.serverTimestamp();
     var au=firebase.auth();
-    var p=(au.currentUser?Promise.resolve():au.signInAnonymously()).then(function(){return firebase.firestore().collection('abonnementsParents').doc(ab.id).set(o,{merge:true})});
+    var p=new Promise(function(r){var stop=au.onAuthStateChanged(function(u){setTimeout(function(){stop()});r(u)})}).then(function(u){return u||au.signInAnonymously()}).then(function(){if(first)o.montantTotal=total(ab);if(first&&au.currentUser&&!au.currentUser.isAnonymous)o.parentUid=au.currentUser.uid;return firebase.firestore().collection('abonnementsParents').doc(ab.id).set(o,{merge:true})});
     p.then(function(){
       if(first)notifyAdmin({type:'abonnement_parent',categorie:'ecole',titre:'Nouvelle inscription parent — '+ab.ecole,
         message:ab.parent+' ('+ab.phone+') · '+ab.enfants.length+' élève(s) · '+ab.total+' '+ab.devise+' · École : '+adrTexte(ab.ecoleAdresse),
@@ -324,7 +324,7 @@ function fbSave(ab,first){
   }catch(e){return Promise.reject(e)}
 }
 /* Le paiement se fait sur paiements.html (commission, TVA, agrégateur) */
-function lienPaiement(id){return 'paiements.html?type=abonnement_parent&id='+encodeURIComponent(id)}
+function lienPaiement(id){return 'https://katanga-assurance.web.app/paiements.html?type=abonnement_parent&id='+encodeURIComponent(id)}
 /* Retour de paiements.html : on relit l'abonnement dans Firestore (session anonyme) */
 function chargerRetour(id){
   UI.view='load';render();
@@ -373,7 +373,7 @@ var UI={step:1,errors:[],cur:null,ecoles:null};
 
 function total(d){
   var somme=0;d.services.forEach(function(id){somme+=prix(id)});
-  return somme*d.enfants.length*d.mois;
+  return somme?(somme+((D.school&&D.school.marge)||0))*d.enfants.length*d.mois:0;
 }
 function steps(){return ''}
 
