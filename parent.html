@@ -19,15 +19,16 @@ async function verrou(u){
   const V=$("vue"),cle="code_"+u.uid;
   const empreinte=async c=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(u.uid+c)))].join();
   const connu=localStorage.getItem(cle);
+  if(connu&&sessionStorage.getItem(cle)){V.textContent="";return charger(u)}
   el(V,"p",u.email);el(V,"p",connu?"Entrez votre code secret.":"Choisissez un code secret à 4 chiffres pour protéger l’application sur ce téléphone.");
   const i=el(V,"input");i.type="password";i.inputMode="numeric";i.maxLength=4;
   el(V,"button","Entrer").onclick=async()=>{
     if(!/^\d{4}$/.test(i.value))return void($("msg").textContent="Le code a 4 chiffres.");
     const h=await empreinte(i.value);
     if(connu&&h!==connu)return void($("msg").textContent="Code incorrect.");
-    localStorage.setItem(cle,h);$("msg").textContent="";V.textContent="";charger(u).catch(dire);
+    localStorage.setItem(cle,h);sessionStorage.setItem(cle,"ouvert");$("msg").textContent="";V.textContent="";charger(u).catch(dire);
   };
-  el(V,"button","Code oublié").onclick=()=>{localStorage.removeItem(cle);signOut(auth)};
+  el(V,"button","Code oublié").onclick=()=>{localStorage.removeItem(cle);sessionStorage.removeItem(cle);signOut(auth)};
 }
 async function essai(u,id){
   const f=new Date();f.setDate(f.getDate()+30);
@@ -39,7 +40,7 @@ async function essai(u,id){
 async function charger(u){
   const V=$("vue");el(V,"div",u.email);
   el(V,"button","Actualiser").onclick=()=>{V.textContent="";charger(u).catch(dire)};
-  el(V,"button","Se déconnecter").onclick=()=>signOut(auth);
+  el(V,"button","Se déconnecter").onclick=()=>{sessionStorage.removeItem("code_"+u.uid);signOut(auth)};
   const q=await getDocs(query(collection(db,"abonnementsParents"),where("parentUid","==",u.uid)));
   let libre=!(await getDoc(doc(db,"essaisParents",u.uid))).exists();
   for(const a of q.docs){

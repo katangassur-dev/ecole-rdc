@@ -314,8 +314,7 @@ function fbSave(ab,first){
     if(ab.debut){o.debut=ab.debut;o.fin=ab.fin}
     if(first)o.creeLe=firebase.firestore.FieldValue.serverTimestamp();
     var au=firebase.auth();
-    var p=new Promise(function(r){var stop=au.onAuthStateChanged(function(u){setTimeout(function(){stop()});r(u)})}).then(function(u){return u||au.signInAnonymously()}).then(function(){if(first)o.montantTotal=total(ab);if(first&&au.currentUser&&!au.currentUser.isAnonymous)o.parentUid=au.currentUser.uid;return firebase.firestore().collection('abonnementsParents').doc(ab.id).set(o,{merge:true}).then(function(){
-      if(first&&o.parentUid)return firebase.firestore().collection('essaisParents').doc(o.parentUid).get().then(function(x){if(!x.exists)location.href='parent.html'})})});
+    var p=new Promise(function(r){var stop=au.onAuthStateChanged(function(u){setTimeout(function(){stop()});r(u)})}).then(function(u){return u||au.signInAnonymously()}).then(function(){if(first)o.montantTotal=total(ab);if(first&&au.currentUser&&!au.currentUser.isAnonymous)o.parentUid=au.currentUser.uid;return firebase.firestore().collection('abonnementsParents').doc(ab.id).set(o,{merge:true})});
     p.then(function(){
       if(first)notifyAdmin({type:'abonnement_parent',categorie:'ecole',titre:'Nouvelle inscription parent — '+ab.ecole,
         message:ab.parent+' ('+ab.phone+') · '+ab.enfants.length+' élève(s) · '+ab.total+' '+ab.devise+' · École : '+adrTexte(ab.ecoleAdresse),
@@ -332,7 +331,7 @@ function chargerRetour(id){
   try{
     if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
     var auth=firebase.auth();
-    var ready=auth.currentUser?Promise.resolve():auth.signInAnonymously();
+    var ready=new Promise(function(r){var x=auth.onAuthStateChanged(function(u){setTimeout(function(){x()});r(u)})}).then(function(u){return u||auth.signInAnonymously()});
     ready.then(function(){return firebase.firestore().collection('abonnementsParents').doc(id).get()}).then(function(d){
       if(!d.exists)throw new Error('absent');
       var a=window.__net(d.data());a.id=id;
@@ -451,7 +450,7 @@ function submit1(){
     statut:'en_attente_paiement',creeLe:new Date().toISOString()};
   all.unshift(ab);saveAll(all);
   UI.cur=ab.id;UI.errors=[];UI.view='load';render();window.scrollTo(0,0);
-  fbSave(ab,true).then(function(){location.href=lienPaiement(ab.id)}).catch(function(){
+  fbSave(ab,true).then(function(){location.replace('parent.html')}).catch(function(){
     UI.view=null;UI.step=1;UI.errors=["L'enregistrement n'a pas abouti. Vérifiez votre connexion et réessayez."];render();window.scrollTo(0,0);
   });
 }
@@ -546,7 +545,7 @@ function render(){
 }
 function voirPoints(){
   var box=document.getElementById('points'),au=firebase.auth();box.textContent='Chargement…';
-  (au.currentUser?Promise.resolve():au.signInAnonymously()).then(function(){return firebase.firestore().collection('abonnementsParents').doc(UI.cur).collection('bulletins').get()}).then(function(q){
+  new Promise(function(r){var x=au.onAuthStateChanged(function(u){setTimeout(function(){x()});r(u)})}).then(function(u){return u||au.signInAnonymously()}).then(function(){return firebase.firestore().collection('abonnementsParents').doc(UI.cur).collection('bulletins').get()}).then(function(q){
     box.textContent=q.empty?'Aucun résultat publié pour le moment.':'';
     function el(t,x){var n=document.createElement(t);n.textContent=x;box.appendChild(n)}
     q.forEach(function(d){var b=d.data();el('h3',b.eleve+' · '+b.classe);(b.periodes||[]).forEach(function(p){el('h4',p.nom);(p.lignes||[]).forEach(function(l){el('div',l.c+' : '+l.n+(l.max?' / '+l.max:''))})})});
