@@ -50,9 +50,16 @@ async function charger(u){
     el(S,"h2",d.ecoleNom||d.schoolNom||d.ecole||"École");
     el(S,"small",(d.enfants||[]).map(e=>e.nom+(e.classe?" ("+e.classe+")":"")).join(", "));
     if(!actif){
-      el(S,"p",d.statut==="actif"?"Votre abonnement est arrivé à échéance. Payez pour continuer.":"Abonnement en attente de paiement.");
-      const b=el(S,"button","Payer l’abonnement");
-      b.onclick=async()=>{try{if(d.statut==="actif")await updateDoc(doc(db,"abonnementsParents",a.id),{statut:"en_attente_paiement"});location.href=PAYER+encodeURIComponent(a.id)}catch(e){dire(e)}};
+      el(S,"p",d.statut==="actif"?"Votre période est terminée. Abonnez-vous pour continuer à suivre votre enfant.":"Abonnement en attente de paiement.");
+      const v=((await getDoc(doc(db,"schools",d.schoolId))).data()||{}).abonnementValide;
+      if(!v){el(S,"p","Les tarifs de cette école ne sont pas encore disponibles.");continue}
+      const parMois=((d.services||[]).reduce((t,i)=>t+(Number(v.services[i])||0),0)+(Number(v.marge)||0))*(d.enfants||[]).length;
+      el(S,"p","Choisissez la durée de votre suivi :");
+      const c=el(S,"select");c.style.cssText="width:100%;padding:11px;font:inherit";
+      [1,3,6,12].forEach(m=>el(c,"option",m+" mois : "+(parMois*m).toLocaleString("fr-FR")+" "+(v.devise||"CDF")).value=m);
+      el(S,"button","S’abonner et payer").onclick=async()=>{try{const m=Number(c.value);
+        await updateDoc(doc(db,"abonnementsParents",a.id),{statut:"en_attente_paiement",mois:m,montantTotal:parMois*m});
+        location.href=PAYER+encodeURIComponent(a.id)}catch(e){dire(e)}};
       continue;
     }
     el(S,"div",(d.essai&&!d.payeLe?"Mois gratuit jusqu’au ":"Abonnement actif jusqu’au ")+fin(d.fin).toLocaleDateString("fr-FR"));

@@ -407,20 +407,8 @@ function v1(){
        (D.enfants.length>1?'<div class="rm"><button type="button" class="btn sm" data-act="rmKid" data-i="'+i+'">Retirer</button></div>':'')+'</div>';
   });
   h+='</div><div style="margin-top:12px"><button type="button" class="btn sm" data-act="addKid">+ Ajouter un autre enfant</button></div></section>';
-  if(!D.school){
-    h+='<section class="card"><h2>Mes services</h2><div class="note">Choisissez l\'école ci-dessus pour voir les services proposés et leurs tarifs.</div></section>';
-  }else if(!offered().length){
-    h+='<section class="card"><h2>Mes services</h2><div class="note">'+esc(D.school.nom)+' n\'a pas encore fixé ses tarifs d\'abonnement. Réessayez plus tard ou contactez l\'école.</div></section>';
-  }else{
-    h+='<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h2 style="margin:0;border:0;padding:0">Mes services</h2><button type="button" class="btn sm" data-act="allSvc">Tout choisir</button></div><div class="f">';
-    offered().forEach(function(s){
-      h+='<label class="svc"><input type="checkbox" data-svc="'+s.id+'"'+(D.services.indexOf(s.id)>-1?' checked':'')+'><span><b>'+esc(s.nom)+'</b><span class="small muted">'+esc(CONFIG.explications[s.id]||s.desc)+'</span></span><span class="p">'+money(prix(s.id))+'<small>par enfant / mois</small></span></label>';
-    });
-    h+='</div></section>';
-    h+='<section class="card"><h2>Durée de l\'abonnement</h2><select id="dur" aria-label="Durée">'+CONFIG.durees.map(function(d){return '<option value="'+d.mois+'"'+(D.mois===d.mois?' selected':'')+'>'+esc(d.nom)+'</option>'}).join('')+'</select></section>';
-    h+='<div class="tot" aria-live="polite" id="recap">'+recap()+'</div>';
-  }
-  h+='<button class="btn pri" type="submit" style="font-size:16px;padding:14px">Enregistrer et aller au paiement</button>';
+  h+='<div class="note">🎁 Inscription gratuite : suivez votre enfant pendant 30 jours sans payer.</div>';
+  h+='<button class="btn pri" type="submit" style="font-size:16px;padding:14px">Inscrire gratuitement mon enfant</button>';
   h+='<p class="small muted" style="text-align:center;margin:0">Déjà abonné ? <button type="button" class="lk" data-act="check">Vérifier mon abonnement</button></p></form>';
   return h;
 }
@@ -439,7 +427,7 @@ function submit1(){
   if(!validPhone(D.phone))e.push('Indiquez un numéro WhatsApp valide (ex. +243 81 234 56 78).');
   if(D.email.trim()&&!/^\S+@\S+\.\S+$/.test(D.email.trim()))e.push("L'adresse e-mail n'est pas valide.");
   D.enfants.forEach(function(k,i){if(k.nom.trim().length<2)e.push("Indiquez le nom de l'élève "+(i+1)+".")});
-  if(!D.services.length)e.push('Choisissez au moins un service.');
+  D.services=['presence','messages','contact','points','obs'];D.mois=1;
   UI.errors=e;
   if(e.length){render();window.scrollTo(0,0);return}
   /* Enregistrement : l'abonnement existe mais reste en attente de paiement */
