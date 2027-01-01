@@ -588,6 +588,7 @@ document.addEventListener('submit',function(e){
     UI.chk=p?loadAll().filter(function(a){return a.phone===p}):[];render();
   }
 });
+window.__abo={D:D,UI:UI,validPhone:validPhone,render:render};
 var retId=window.__param(new URLSearchParams(location.search).get("id"),"id");
 if(retId)chargerRetour(retId);else render();
 loadSchools();
@@ -595,6 +596,7 @@ loadSchools();
 </script>
 <script>
 /* Abonnement réservé au parent connecté avec Google */
+var A=window.__abo||{},D=A.D,UI=A.UI,validPhone=A.validPhone,render=A.render;
 document.addEventListener('click',function(e){if(e.target.id==='modP'){D.connu=false;render()}});
 addEventListener('load',function(){if(typeof firebase==='undefined'||!firebase.auth)return;
   var fin=firebase.auth().onAuthStateChanged(function(u){if(!u||u.isAnonymous)return;setTimeout(function(){fin()});

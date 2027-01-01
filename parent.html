@@ -19,7 +19,15 @@ section.kid{padding:0;overflow:hidden;border:0;border-radius:16px;margin-top:16p
 textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin-top:8px;border-radius:8px;border:1px solid #c3cfe2}
 .note{display:grid;grid-template-columns:1fr auto;gap:4px;margin:10px 0}.note i{grid-column:1/-1;height:6px;background:#e3e9f2;border-radius:9px;overflow:hidden}.note i b{display:block;height:100%;background:#1d5fbf}
 a.b,section>button{background:#0f2545}
-</style></head><body><main>
+</style><style>
+.top{position:sticky;top:0;z-index:5;text-align:center}.top h2{margin:0;font-size:1.15rem}
+.choix{display:flex;gap:8px;overflow-x:auto;padding:4px 0}.choix button{flex:none;margin:0;border-radius:99px;background:#fff;color:#087443;border:1px solid #087443}.choix button.on{background:#087443;color:#fff}
+.kid{border-radius:20px;padding:16px;box-shadow:0 2px 10px #0000000d}.infos{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:14px 0;padding:0 14px}.infos dt{color:#52665a}.infos dd{margin:0;font-weight:600;text-align:right}
+.barre{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;background:#fff;border-top:1px solid #d5e2da;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.barre a,.barre button{flex:1;max-width:170px;margin:0;text-align:center;font-size:.85rem;background:#eef5f1;color:#087443}.barre a{background:#087443;color:#fff}
+.avec-barre{padding-bottom:90px}
+</style>
+</head><body><main>
 <header id="tete"><img src="logo-ecole.png" alt="Katanga Assurance" style="display:block;width:130px;margin:10px auto"><h1 style="text-align:center">École Parents</h1></header><button id="go" style="width:100%">Continuer avec Google</button><div id="vue"></div><p id="msg"></p></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -72,10 +80,11 @@ async function charger(u){
   const q=await getDocs(query(collection(db,"abonnementsParents"),where("parentUid","==",u.uid)));
   V.textContent="";
   if(q.empty)return accueil(u);
+  $("vue").className="avec-barre";
   let libre=!(await getDoc(doc(db,"essaisParents",u.uid))).exists();
   const nom=(q.docs.map(a=>a.data().parent).find(Boolean))||u.displayName||"";
   const T=el(V,"div");T.className="top";const G=el(T,"div");el(G,"h2","Bonjour "+nom);el(G,"small","Suivi scolaire de vos enfants");
-  el(T,"button","Déconnexion").onclick=()=>quitter(u);
+  const C=el(V,"div"),fiches=[];C.className="choix";
   for(const a of q.docs){
     const d=a.data();
     if(libre&&d.statut==="en_attente_paiement"){try{await essai(u,a.id);return charger(u)}catch(e){dire(e)}}
@@ -84,11 +93,20 @@ async function charger(u){
     el(H,"span",(noms[0]||"?").slice(0,2).toUpperCase()).className="av";
     const I=el(H,"div");el(I,"h3",noms.join(", "));el(I,"small",[...new Set((d.enfants||[]).map(e=>e.classe))].join(", ")+", "+(d.ecoleNom||d.ecole||"École"));
     if(actif)el(S,"div",(d.essai&&!d.payeLe?"Mois gratuit jusqu’au ":"Abonnement actif jusqu’au ")+fin(d.fin).toLocaleDateString("fr-FR")).className="etat";
+    const L=el(S,"dl");L.className="infos";
+    (d.enfants||[]).forEach(e=>[["Élève",e.nom],["Classe",e.classe]].forEach(([k,v])=>{el(L,"dt",k);el(L,"dd",v||"—")}));
+    [["École",d.ecoleNom||d.ecole],["Parent",d.parent]].forEach(([k,v])=>{el(L,"dt",k);el(L,"dd",v||"—")});
+    const bt=el(C,"button",noms.join(", ")||"Élève");fiches.push([a.id,S,bt]);
     const B=el(S,"div");B.className="kb";
     try{actif?await suivi(u,a.id,d,B):await payer(a.id,d,B)}catch(e){el(B,"p","Lecture impossible : "+(e.code||e.message))}
   }
-  const n=el(V,"a","Ajouter un enfant ou une école");n.className="b";n.href="abonnement-parent.html";
-  const r=el(V,"button","Actualiser");r.className="sec";r.onclick=()=>charger(u).catch(dire);
+  const voir=id=>{sessionStorage.setItem("enfant",id);fiches.forEach(([i,S,bt])=>{S.hidden=i!==id;bt.className=i===id?"on":""})};
+  fiches.forEach(([i,,bt])=>bt.onclick=()=>voir(i));
+  voir((fiches.find(f=>f[0]===sessionStorage.getItem("enfant"))||fiches[0])[0]);
+  const N=el(V,"nav");N.className="barre";
+  const r=el(N,"button","↻ Actualiser");r.onclick=()=>charger(u).catch(dire);
+  const n=el(N,"a","＋ Ajouter un enfant");n.className="b";n.href="abonnement-parent.html";
+  el(N,"button","Déconnexion").onclick=()=>quitter(u);
 }
 async function payer(id,d,B){
   el(B,"p",d.statut==="actif"?"Votre période est terminée. Abonnez-vous pour continuer.":"Abonnement en attente de paiement.");
