@@ -314,7 +314,8 @@ function fbSave(ab,first){
     if(ab.debut){o.debut=ab.debut;o.fin=ab.fin}
     if(first)o.creeLe=firebase.firestore.FieldValue.serverTimestamp();
     var au=firebase.auth();
-    var p=new Promise(function(r){var stop=au.onAuthStateChanged(function(u){setTimeout(function(){stop()});r(u)})}).then(function(u){return u||au.signInAnonymously()}).then(function(){if(first)o.montantTotal=total(ab);if(first&&au.currentUser&&!au.currentUser.isAnonymous)o.parentUid=au.currentUser.uid;return firebase.firestore().collection('abonnementsParents').doc(ab.id).set(o,{merge:true})});
+    var p=new Promise(function(r){var stop=au.onAuthStateChanged(function(u){setTimeout(function(){stop()});r(u)})}).then(function(u){return u||au.signInAnonymously()}).then(function(){if(first)o.montantTotal=total(ab);if(first&&au.currentUser&&!au.currentUser.isAnonymous)o.parentUid=au.currentUser.uid;return firebase.firestore().collection('abonnementsParents').doc(ab.id).set(o,{merge:true}).then(function(){
+      if(first&&o.parentUid)return firebase.firestore().collection('essaisParents').doc(o.parentUid).get().then(function(x){if(!x.exists)location.href='parent.html'})})});
     p.then(function(){
       if(first)notifyAdmin({type:'abonnement_parent',categorie:'ecole',titre:'Nouvelle inscription parent — '+ab.ecole,
         message:ab.parent+' ('+ab.phone+') · '+ab.enfants.length+' élève(s) · '+ab.total+' '+ab.devise+' · École : '+adrTexte(ab.ecoleAdresse),
