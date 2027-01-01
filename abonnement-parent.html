@@ -396,7 +396,8 @@ function v1(){
   }
   h+='<p class="hint">Votre école n\'est pas dans la liste ? <button type="button" class="lk" data-act="wish">Demandez qu\'elle rejoigne la plateforme</button></p>';
   h+='</section>';
-  h+='<section class="card"><h2>Le parent</h2><div class="f">'+
+  if(D.connu)h+='<section class="card"><h2>Le parent</h2><p>'+esc(D.parent)+'<br>'+esc(D.phone)+'</p><button type="button" class="lk" id="modP">Modifier mes coordonnées</button></section>';
+  else h+='<section class="card"><h2>Le parent</h2><div class="f">'+
     '<div><label for="pn">Nom complet du parent ou tuteur</label><input id="pn" type="text" autocomplete="name" value="'+esc(D.parent)+'"></div>'+
     '<div class="two"><div><label for="ph">Numéro WhatsApp</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="+243 8x xxx xx xx" value="'+esc(D.phone)+'"></div>'+
     '<div><label for="em">E-mail (facultatif)</label><input id="em" type="email" autocomplete="email" value="'+esc(D.email)+'"></div></div></div></section>';
@@ -594,6 +595,12 @@ loadSchools();
 </script>
 <script>
 /* Abonnement réservé au parent connecté avec Google */
+document.addEventListener('click',function(e){if(e.target.id==='modP'){D.connu=false;render()}});
+addEventListener('load',function(){if(typeof firebase==='undefined'||!firebase.auth)return;
+  var fin=firebase.auth().onAuthStateChanged(function(u){if(!u||u.isAnonymous)return;setTimeout(function(){fin()});
+    firebase.firestore().collection('abonnementsParents').where('parentUid','==',u.uid).get().then(function(q){
+      q.forEach(function(d){var x=d.data();if(!D.connu&&x.parent&&validPhone(x.phone)){D.parent=x.parent;D.phone=x.phone;D.email=x.email||'';D.connu=true}});
+      if(D.connu&&!UI.view)render()}).catch(function(){})})});
 addEventListener('load',function(){if(/retour|id=/.test(location.search)||typeof firebase==='undefined'||!firebase.auth)return;
   var stop=firebase.auth().onAuthStateChanged(function(u){setTimeout(function(){stop()});if(!u||u.isAnonymous||!sessionStorage.getItem('code_'+u.uid))location.replace('parent.html')})});
 </script>

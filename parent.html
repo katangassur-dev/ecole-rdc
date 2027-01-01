@@ -8,21 +8,31 @@ button,a.b{display:inline-block;font:inherit;background:#087443;color:#fff;borde
 li{margin:8px 0}.cta{display:block;position:sticky;bottom:12px;text-align:center;font-weight:700;font-size:1.05rem;padding:16px;border-radius:14px;margin-top:16px;box-shadow:0 6px 18px #08744355}
 .lien{display:block;margin:10px auto;background:none;color:#52665a;text-decoration:underline}
 .barre{display:flex;justify-content:space-between;align-items:center;background:#064e2d;color:#fff;border-radius:14px;padding:10px 14px}.barre button{margin:0;background:#fff;color:#064e2d;padding:8px 12px}
+
+body{background:#eef2f7;color:#14213d}main{max-width:560px}
+.top{background:#0f2545;color:#fff;margin:-16px -16px 0;padding:20px 16px;border-bottom:4px solid #f4c20d;display:flex;justify-content:space-between;align-items:center;gap:10px}.top h2{margin:0;font-size:1.3rem}.top small{color:#c5d3ea}
+.top button,.sec{background:#fff;color:#0f2545;border:1px solid #c3cfe2;margin:0}
+section.kid{padding:0;overflow:hidden;border:0;border-radius:16px;margin-top:16px;box-shadow:0 2px 12px #0f254518}.kh{display:flex;gap:12px;align-items:center;padding:14px}.av{width:46px;height:46px;border-radius:50%;background:#f4c20d;display:grid;place-items:center;font-weight:800;flex:none}.kh h3{margin:0;font-size:1.05rem}.kb{padding:0 14px 14px}
+.etat{display:block;background:#e7f0ff;padding:7px 14px;font-size:.85rem}
+.tabs{display:flex;border-bottom:1px solid #d8e0ec}.tabs button{flex:1;background:none;color:#5b6880;border-radius:0;border-bottom:3px solid transparent;margin:0}.tabs button.on{color:#0f2545;border-color:#f4c20d;font-weight:700}
+.msg{border-bottom:1px solid #e3e9f2;padding:12px 0}.msg h4{margin:0}.msg.neuf{border-left:4px solid #f4c20d;padding-left:10px}.msg button{background:#0f2545;margin-right:8px}.msg button.sec{background:#fff}.msg .ok{color:#087443;font-weight:700}.moi{background:#e7f0ff;border-radius:12px 12px 2px 12px;padding:8px 12px;margin:8px 0 0 32px}
+textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin-top:8px;border-radius:8px;border:1px solid #c3cfe2}
+.note{display:grid;grid-template-columns:1fr auto;gap:4px;margin:10px 0}.note i{grid-column:1/-1;height:6px;background:#e3e9f2;border-radius:9px;overflow:hidden}.note i b{display:block;height:100%;background:#1d5fbf}
+a.b,section>button{background:#0f2545}
 </style></head><body><main>
 <header id="tete"><img src="logo-ecole.png" alt="Katanga Assurance" style="display:block;width:130px;margin:10px auto"><h1 style="text-align:center">École Parents</h1></header><button id="go" style="width:100%">Continuer avec Google</button><div id="vue"></div><p id="msg"></p></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,getDocs,updateDoc,writeBatch,serverTimestamp,collection,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,getDocs,updateDoc,setDoc,addDoc,writeBatch,serverTimestamp,collection,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyAGo_c7uWJIpWCcdwURby0xNiEHAf4pxoY",authDomain:"ripservice-ad8be.firebaseapp.com",projectId:"ripservice-ad8be",storageBucket:"ripservice-ad8be.firebasestorage.app",messagingSenderId:"574515535232",appId:"1:574515535232:web:59a7179dc9333ecb94b565"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=i=>document.getElementById(i),el=(p,t,x="")=>{const n=document.createElement(t);n.textContent=x;p.appendChild(n);return n};
 const PAYER="https://katanga-assurance.web.app/paiements.html?type=abonnement_parent&id=";
 const dire=e=>$("msg").textContent="Échec : "+(e.code||e.message);
-function choixCompte(){const g=new GoogleAuthProvider();g.setCustomParameters({prompt:"select_account"});return g}
 const temps=v=>v&&v.toDate?v.toDate():new Date(v||0);
 const fin=v=>{const d=temps(v);if(typeof v==="string"&&v.length===10)d.setHours(23,59,59);return d};
-$("go").onclick=()=>(sessionStorage.setItem("viaGoogle","1"),signInWithPopup)(auth,choixCompte()).catch(dire);
+$("go").onclick=()=>(sessionStorage.setItem("viaGoogle","1"),signInWithPopup)(auth,new GoogleAuthProvider()).catch(dire);
 onAuthStateChanged(auth,u=>{const ok=u&&!u.isAnonymous;if(!ok)$("tete").hidden=false;$("go").hidden=!!ok;$("vue").textContent="";if(ok)verrou(u).catch(dire)});
 async function verrou(u){
   const V=$("vue"),cle="code_"+u.uid;
@@ -61,43 +71,62 @@ async function charger(u){
   const V=$("vue");$("tete").hidden=true;
   const q=await getDocs(query(collection(db,"abonnementsParents"),where("parentUid","==",u.uid)));
   V.textContent="";
-  if(!q.empty){
-    const T=el(V,"div");T.className="barre";el(T,"b","Mon tableau de bord");
-    el(T,"button","Déconnexion").onclick=()=>quitter(u);
-    el(V,"small",u.email+" ");el(V,"button","Actualiser").onclick=()=>charger(u).catch(dire);
-  }
-  let libre=!(await getDoc(doc(db,"essaisParents",u.uid))).exists();
-  for(const a of q.docs){
-    let d=a.data();
-    if(libre&&d.statut==="en_attente_paiement"){try{await essai(u,a.id);libre=false;V.textContent="";return charger(u)}catch(e){dire(e)}}
-    const S=el(V,"section"),actif=d.statut==="actif"&&fin(d.fin)>new Date();
-    el(S,"h2",d.ecoleNom||d.schoolNom||d.ecole||"École");
-    el(S,"small",(d.enfants||[]).map(e=>e.nom+(e.classe?" ("+e.classe+")":"")).join(", "));
-    if(!actif){
-      el(S,"p",d.statut==="actif"?"Votre période est terminée. Abonnez-vous pour continuer à suivre votre enfant.":"Abonnement en attente de paiement.");
-      const v=((await getDoc(doc(db,"schools",d.schoolId))).data()||{}).abonnementValide;
-      if(!v){el(S,"p","Les tarifs de cette école ne sont pas encore disponibles.");continue}
-      const parMois=((d.services||[]).reduce((t,i)=>t+(Number(v.services[i])||0),0)+(Number(v.marge)||0))*(d.enfants||[]).length;
-      el(S,"p","Choisissez la durée de votre suivi :");
-      const c=el(S,"select");c.style.cssText="width:100%;padding:11px;font:inherit";
-      [1,3,6,12].forEach(m=>el(c,"option",m+" mois : "+(parMois*m).toLocaleString("fr-FR")+" "+(v.devise||"CDF")).value=m);
-      el(S,"button","S’abonner et payer").onclick=async()=>{try{const m=Number(c.value);
-        await updateDoc(doc(db,"abonnementsParents",a.id),{statut:"en_attente_paiement",mois:m,montantTotal:parMois*m});
-        location.href=PAYER+encodeURIComponent(a.id)}catch(e){dire(e)}};
-      continue;
-    }
-    el(S,"div",(d.essai&&!d.payeLe?"Mois gratuit jusqu’au ":"Abonnement actif jusqu’au ")+fin(d.fin).toLocaleDateString("fr-FR"));
-    try{
-      const [m,b]=await Promise.all(["echanges","bulletins"].map(n=>getDocs(collection(db,"abonnementsParents",a.id,n))));
-      el(S,"h3","Informations de l’école");
-      m.docs.map(x=>x.data()).sort((x,y)=>temps(y.creeLe)-temps(x.creeLe)).forEach(x=>{el(S,"h4",(x.sujet||"Message")+(x.eleveNom?" · "+x.eleveNom:""));el(S,"small",temps(x.creeLe).toLocaleString("fr-FR"));el(S,"p",x.texte||"")});
-      if(m.empty)el(S,"div","Rien pour le moment.");
-      el(S,"h3","Points");
-      b.forEach(x=>{const k=x.data(),D=el(S,"details");el(D,"summary",k.eleve+" · "+k.classe);(k.periodes||[]).forEach(p=>{el(D,"h4",p.nom);p.lignes.forEach(l=>el(D,"div",l.c+" : "+l.n+(l.max?" / "+l.max:"")))})});
-      if(b.empty)el(S,"div","Aucun point publié.");
-    }catch(e){el(S,"p","Lecture impossible : "+(e.code||e.message))}
-  }
   if(q.empty)return accueil(u);
-  const n=el(V,"a",q.empty?"Inscrire mon enfant":"Ajouter un enfant ou une école");n.className="b";n.href="abonnement-parent.html";
+  let libre=!(await getDoc(doc(db,"essaisParents",u.uid))).exists();
+  const nom=(q.docs.map(a=>a.data().parent).find(Boolean))||u.displayName||"";
+  const T=el(V,"div");T.className="top";const G=el(T,"div");el(G,"h2","Bonjour "+nom);el(G,"small","Suivi scolaire de vos enfants");
+  el(T,"button","Déconnexion").onclick=()=>quitter(u);
+  for(const a of q.docs){
+    const d=a.data();
+    if(libre&&d.statut==="en_attente_paiement"){try{await essai(u,a.id);return charger(u)}catch(e){dire(e)}}
+    const S=el(V,"section"),actif=d.statut==="actif"&&fin(d.fin)>new Date();S.className="kid";
+    const H=el(S,"div");H.className="kh";const noms=(d.enfants||[]).map(e=>e.nom);
+    el(H,"span",(noms[0]||"?").slice(0,2).toUpperCase()).className="av";
+    const I=el(H,"div");el(I,"h3",noms.join(", "));el(I,"small",[...new Set((d.enfants||[]).map(e=>e.classe))].join(", ")+", "+(d.ecoleNom||d.ecole||"École"));
+    if(actif)el(S,"div",(d.essai&&!d.payeLe?"Mois gratuit jusqu’au ":"Abonnement actif jusqu’au ")+fin(d.fin).toLocaleDateString("fr-FR")).className="etat";
+    const B=el(S,"div");B.className="kb";
+    try{actif?await suivi(u,a.id,d,B):await payer(a.id,d,B)}catch(e){el(B,"p","Lecture impossible : "+(e.code||e.message))}
+  }
+  const n=el(V,"a","Ajouter un enfant ou une école");n.className="b";n.href="abonnement-parent.html";
+  const r=el(V,"button","Actualiser");r.className="sec";r.onclick=()=>charger(u).catch(dire);
+}
+async function payer(id,d,B){
+  el(B,"p",d.statut==="actif"?"Votre période est terminée. Abonnez-vous pour continuer.":"Abonnement en attente de paiement.");
+  const v=((await getDoc(doc(db,"schools",d.schoolId))).data()||{}).abonnementValide;
+  if(!v)return void el(B,"p","Les tarifs de cette école ne sont pas encore disponibles.");
+  const parMois=((d.services||[]).reduce((t,i)=>t+(Number(v.services[i])||0),0)+(Number(v.marge)||0))*(d.enfants||[]).length;
+  const c=el(B,"select");c.style.cssText="width:100%;padding:11px;font:inherit";
+  [1,3,6,12].forEach(m=>el(c,"option",m+" mois : "+(parMois*m).toLocaleString("fr-FR")+" "+(v.devise||"CDF")).value=m);
+  el(B,"button","S’abonner et payer").onclick=async()=>{try{const m=Number(c.value);
+    await updateDoc(doc(db,"abonnementsParents",id),{statut:"en_attente_paiement",mois:m,montantTotal:parMois*m});
+    location.href=PAYER+encodeURIComponent(id)}catch(e){dire(e)}};
+}
+async function suivi(u,id,d,B){
+  const [m,b]=await Promise.all(["echanges","bulletins"].map(n=>getDocs(collection(db,"abonnementsParents",id,n))));
+  const tout=m.docs.map(x=>({id:x.id,...x.data()})).sort((x,y)=>temps(y.creeLe)-temps(x.creeLe));
+  const ecole=tout.filter(x=>x.auteurType==="ecole"),vus=new Set(tout.map(x=>x.id));
+  const reste=ecole.filter(x=>!vus.has("ok_"+x.id)).length;
+  const N=el(B,"div");N.className="tabs";const P1=el(B,"div"),P2=el(B,"div");P2.hidden=true;
+  const t1=el(N,"button","Messages"+(reste?" ("+reste+")":"")),t2=el(N,"button","Résultats");t1.className="on";
+  const voir=k=>{P1.hidden=k;P2.hidden=!k;t1.className=k?"":"on";t2.className=k?"on":""};t1.onclick=()=>voir(false);t2.onclick=()=>voir(true);
+  const envoyer=async(texte,x,idRep)=>{
+    const data={auteurType:"parent",auteurUid:u.uid,auteurNom:(d.parent||"Parent"),texte,sujet:"Re : "+(x?x.sujet||"Message":"Message du parent"),eleveNom:(x&&x.eleveNom)||"",creeLe:serverTimestamp(),lu:false};
+    try{idRep?await setDoc(doc(db,"abonnementsParents",id,"echanges",idRep),data):await addDoc(collection(db,"abonnementsParents",id,"echanges"),data);
+      $("msg").textContent="";await charger(u)}catch(e){dire(e)}};
+  const saisie=(p,x)=>{const z=el(p,"textarea");z.maxLength=2000;z.rows=2;z.placeholder="Votre réponse à l’école";
+    el(p,"button","Envoyer").onclick=e=>{const t=z.value.trim();if(t){e.target.disabled=true;envoyer(t,x)}}};
+  ecole.forEach(x=>{const c=el(P1,"div"),ok=vus.has("ok_"+x.id);c.className=ok?"msg":"msg neuf";
+    el(c,"h4",(x.sujet||"Message")+(x.eleveNom?", "+x.eleveNom:""));el(c,"small",temps(x.creeLe).toLocaleString("fr-FR"));el(c,"p",x.texte||"");
+    if(ok)el(c,"div","✓ Vous avez confirmé avoir compris").className="ok";
+    else el(c,"button","J’ai compris").onclick=e=>{e.target.disabled=true;envoyer("✓ J’ai compris",x,"ok_"+x.id)};
+    const r=el(c,"button","Répondre");r.className="sec";r.onclick=()=>{r.hidden=true;saisie(c,x)}});
+  if(!ecole.length)el(P1,"p","Aucun message de l’école pour le moment.");
+  const miens=tout.filter(x=>x.auteurType==="parent"&&!x.id.startsWith("ok_"));
+  if(miens.length){el(P1,"h4","Vos réponses envoyées");miens.forEach(x=>{const c=el(P1,"div");c.className="moi";el(c,"small",x.sujet+", "+temps(x.creeLe).toLocaleString("fr-FR"));el(c,"div",x.texte)})}
+  el(P1,"h4","Écrire à l’école");saisie(P1,null);
+  b.forEach(x=>{const k=x.data(),D=el(P2,"details");el(D,"summary",k.eleve+", "+k.classe);(k.periodes||[]).forEach(p=>{el(D,"h4",p.nom);p.lignes.forEach(l=>{
+    const L=el(D,"div");L.className="note";el(L,"span",l.c);el(L,"strong",l.n+(l.max?" / "+l.max:""));
+    const r=parseFloat(l.n)/parseFloat(l.max);if(r>=0)el(el(L,"i"),"b").style.width=Math.min(100,r*100)+"%"})})});
+  if(b.empty)el(P2,"p","Aucun résultat publié pour le moment.");
 }
 </script></body></html>

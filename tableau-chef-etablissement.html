@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr">
-<head><link rel="manifest" href="prefet.webmanifest"><script src="installer.js" defer></script><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com https://*.firebaseapp.com; media-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script><meta name="rip-page" content="app"><meta name="rip-fbv" content="10.14.1"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="Tableau de bord de la direction de l’établissement scolaire : classes, enseignants, élèves et bulletins."><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#087443"><meta name="format-detection" content="telephone=no"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="École RDC"><meta property="og:title" content="Espace direction — École RDC"><meta property="og:description" content="Tableau de bord de la direction de l’établissement scolaire : classes, enseignants, élèves et bulletins."><meta property="og:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="École RDC : Espace direction — École RDC"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Espace direction — École RDC"><meta name="twitter:description" content="Tableau de bord de la direction de l’établissement scolaire : classes, enseignants, élèves et bulletins."><meta name="twitter:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><script src="config-publication.js"></script><script>/* ===== GARDE PUBLICATION : nettoyage entrée/sortie, anti-spam, validation, images/liens, consentement, mesure d'audience ===== */
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com https://*.firebaseapp.com; media-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script><meta name="rip-page" content="app"><meta name="rip-fbv" content="10.14.1"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="Tableau de bord de la direction de l’établissement scolaire : classes, enseignants, élèves et bulletins."><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#087443"><meta name="format-detection" content="telephone=no"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="École RDC"><meta property="og:title" content="Espace direction — École RDC"><meta property="og:description" content="Tableau de bord de la direction de l’établissement scolaire : classes, enseignants, élèves et bulletins."><meta property="og:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="École RDC : Espace direction — École RDC"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Espace direction — École RDC"><meta name="twitter:description" content="Tableau de bord de la direction de l’établissement scolaire : classes, enseignants, élèves et bulletins."><meta name="twitter:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><script src="config-publication.js"></script><script>/* ===== GARDE PUBLICATION : nettoyage entrée/sortie, anti-spam, validation, images/liens, consentement, mesure d'audience ===== */
 (function(){
   if(window.__net)return;
   var CFG=window.__cfg||{};
@@ -315,7 +315,7 @@
 <div class="bar" id="clWrap"><b>Classe</b> <select id="selClasse"></select> <span id="clInfo" class="small"></span></div>
 <main>
 
-<section id="s-accueil" class="on"><div id="dashBody"></div></section>
+<section id="s-accueil" class="on"><div class="card" id="repCard" hidden><h3 style="margin-top:0">Réponses des parents</h3><div id="repListe"></div></div><div id="dashBody"></div></section>
 
 <section id="s-calendrier">
   <div id="calBody"></div>
@@ -358,7 +358,7 @@
 <section id="s-eleves">
   <div class="card">
     <p class="small">Seul le <b>titulaire</b> inscrit ou supprime les élèves. Pour demander une inscription ou une suppression, envoyez-lui une <b>remarque</b>. Vous pouvez <b>signaler</b> un élève fictif ou douteux : le signalement reste visible (il ne supprime rien).</p><div class="row noprint"><button class="btn" id="goRm">💬 Envoyer une remarque au titulaire</button></div>
-    <div class="toolbar" style="margin:8px 0"><button class="btn" id="linkParBtn" data-linkpar="1">🔗 Lier les élèves aux abonnés</button> <button class="btn" data-pubbul="1">📤 Publier les points aux parents</button> <button class="btn" data-infopar="1">📢 Informer les parents</button> <span class="small">Chaque élève est relié au numéro WhatsApp du parent abonné. Seuls les parents abonnés reçoivent les messages.</span></div>
+    <div class="toolbar" style="margin:8px 0"><button class="btn" id="linkParBtn" data-linkpar="1">🔗 Lier les élèves aux abonnés</button> <button class="btn" data-pubbul="1">📤 Publier les points aux parents</button> <span class="small">Chaque élève est relié au numéro WhatsApp du parent abonné. Seuls les parents abonnés reçoivent les messages.</span></div>
     <div class="wrap"><table id="tEleves"></table></div>
   </div>
 </section>
@@ -1462,9 +1462,16 @@ let AB=[],VR=[],DL=[];
 const money2=n=>(Math.round((Number(n)||0)*100)/100).toString().replace('.',',');
 const aboDate=a=>{const t=a.creeLe;return t&&t.toDate?t.toDate():(t?new Date(t):null)};
 const fdt=d=>d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'—';
+const REP={},REPVU=new Set();
+function repEcouter(){AB.filter(a=>a.statut==='actif'&&!REPVU.has(a.id)).forEach(a=>{REPVU.add(a.id);
+  UNS.push(db.collection('abonnementsParents').doc(a.id).collection('echanges').where('auteurType','==','parent').onSnapshot(q=>{
+    q.forEach(d=>{REP[a.id+d.id]=d.data()});repAfficher()},()=>REPVU.delete(a.id)))})}
+function repAfficher(){const t=v=>v&&v.toMillis?v.toMillis():0,l=Object.values(REP).sort((x,y)=>t(y.creeLe)-t(x.creeLe)).slice(0,30),box=$('repListe');
+  $('repCard').hidden=!l.length;box.textContent='';
+  l.forEach(r=>{const p=document.createElement('p');p.style.whiteSpace='pre-wrap';p.textContent=(r.auteurNom||'Parent')+(r.eleveNom?' ('+r.eleveNom+')':'')+' : '+(r.texte||'')+'\n'+(r.sujet||'')+', '+new Date(t(r.creeLe)||Date.now()).toLocaleString('fr-FR');box.appendChild(p)})}
 function startAboListeners(){
   const er=n=>e=>setSync('Erreur '+n+' : '+e.message,true);
-  UNS.push(db.collection('abonnementsParents').where('schoolId','==',SID).onSnapshot(q=>{AB=[];q.forEach(d=>AB.push({id:d.id,...window.__net(d.data())}));renderAbos()},er('abonnés')));
+  UNS.push(db.collection('abonnementsParents').where('schoolId','==',SID).onSnapshot(q=>{AB=[];q.forEach(d=>AB.push({id:d.id,...window.__net(d.data())}));renderAbos();repEcouter()},er('abonnés')));
   if(ME_USER&&ME_USER.role==='prefet'){
     UNS.push(db.collection('versementsEcoles').where('schoolId','==',SID).onSnapshot(q=>{VR=[];q.forEach(d=>VR.push({id:d.id,...window.__net(d.data())}));renderAbos()},er('versements')));
     UNS.push(db.collection('users').where('schoolId','==',SID).where('role','==','appel').onSnapshot(q=>{DL=[];q.forEach(d=>DL.push({id:d.id,...window.__net(d.data())}));renderAbos()},er('accès liste')));
@@ -2004,32 +2011,13 @@ async function publierBulletins(){
   }
   alert(ok+' bulletin(s) publié(s)'+(bad?', '+bad+' refusé(s)':'')+'.');
 }
-async function informerParents(){
-  const C=cur();if(!C)return;
-  const sujet=prompt('Sujet (Rapport du jour, Devoir, Remarque, Réunion des parents…)');if(!sujet)return;
-  const seul=prompt('Nom de l’élève concerné (laisser vide pour toute la classe)');if(seul===null)return;
-  const texte=prompt('Message');if(!texte)return;
-  const cibles=studs().filter(e=>e.parentAbo&&(!seul||[e.nom,e.post,e.pre].join(' ').toLowerCase().includes(seul.trim().toLowerCase()))&&AB.some(a=>a.id===e.parentAbo&&aboActif(a)));
-  if(seul&&cibles.length>1){alert('Plusieurs élèves correspondent : précisez le nom complet.');return}
-  if(!cibles.length){alert('Aucun parent abonné trouvé.');return}
-  if(!confirm('Envoyer à '+cibles.length+' parent(s) ?'))return;
-  let ok=0;
-  for(const e of cibles){try{await db.collection('abonnementsParents').doc(e.parentAbo).collection('echanges').add({auteurType:'ecole',auteurUid:firebase.auth().currentUser.uid,auteurNom:'Direction',sujet:sujet.slice(0,100),texte:texte.slice(0,2000),eleveNom:[e.nom,e.post,e.pre].filter(Boolean).join(' '),creeLe:new Date().toISOString(),lu:false});ok++}catch(er){console.warn(er)}}
-  alert(ok+' message(s) envoyé(s) sur '+cibles.length+'.');
-}
 async function linkParents(){
   const todo=studs().filter(e=>!e.parentTel&&autoParent(e));
-  if(!todo.length){alert('Aucun élève à lier.');return}
-  let ok=0,bad=0,doute=0;
-  for(const e of todo){
-    const l=AB.filter(x=>(x.enfants||[]).some(k=>sameChild(e,k)));
-    /* homonymes ou plusieurs abonnés : jamais de liaison automatique */
-    if(l.length!==1||todo.concat(studs()).some(o=>o.id!==e.id&&(l[0].enfants||[]).some(k=>sameChild(o,k)))){doute++;continue}
-    const a=l[0];
-    if(!confirm('Élève : '+full(e).trim()+' ('+(cur().nom||'')+')\nParent : '+(a.parent||'')+' · '+(a.phone||'')+'\nEnfants déclarés : '+(a.enfants||[]).map(k=>k.nom+' '+(k.classe||'')).join(', ')+'\n\nEst-ce bien son parent ?'))continue;
-    try{await db.collection('students').doc(e.id).update({parentTel:credTel(a.phone),parentNom:a.parent||'',parentAbo:a.id});ok++}catch(er){bad++;console.warn(er)}
-  }
-  alert(ok+' élève(s) lié(s).'+(doute?' '+doute+' cas douteux à lier à la main.':'')+(bad?' '+bad+' refusé(s).':''));
+  if(!todo.length){alert('Aucun élève à lier : aucun abonnement ne correspond aux élèves non liés.');return}
+  if(!confirm('Lier '+todo.length+' élève(s) au numéro WhatsApp de leur parent abonné ?'))return;
+  let ok=0,bad=0;
+  for(const e of todo){const a=autoParent(e);try{await db.collection('students').doc(e.id).update({parentTel:credTel(a.phone),parentNom:a.parent||'',parentAbo:a.id});ok++}catch(er){bad++;console.warn(er)}}
+  setSync(bad?'Liaison : '+ok+' réussie(s), '+bad+' refusée(s) — vérifiez les règles Firestore':'✓ '+ok+' élève(s) lié(s) à leur parent',!!bad);
 }
 async function setParent(id){
   const e=S.eleves.find(x=>x.id===id);if(!e)return;
@@ -2192,10 +2180,8 @@ document.addEventListener('click',ev=>{
   if(d.slips)openSlips(d.slips);
   if(d.reqimp)reqImp(d.reqimp);
   if(d.waproc)waResults(d.waproc);
-  if(d.clrpar){const e0=S.eleves.find(y=>y.id===d.clrpar);if(e0&&e0.parentAbo)db.collection('abonnementsParents').doc(e0.parentAbo).collection('bulletins').doc(e0.id).delete().catch(console.warn)}
-   if(d.linkpar)linkParents();
+  if(d.linkpar)linkParents();
    if(d.pubbul)publierBulletins();
-   if(d.infopar)informerParents();
   if(d.setpar)setParent(d.setpar);
   if(d.clrpar)clearParent(d.clrpar);
   if(d.mclose!==undefined)modalClose();
