@@ -601,8 +601,11 @@ document.addEventListener('click',function(e){if(e.target.id==='modP'){D.connu=f
 addEventListener('load',function(){if(typeof firebase==='undefined'||!firebase.auth)return;
   var fin=firebase.auth().onAuthStateChanged(function(u){if(!u||u.isAnonymous)return;setTimeout(function(){fin()});
     firebase.firestore().collection('abonnementsParents').where('parentUid','==',u.uid).get().then(function(q){
-      q.forEach(function(d){var x=d.data();if(!D.connu&&x.parent&&validPhone(x.phone)){D.parent=x.parent;D.phone=x.phone;D.email=x.email||'';D.connu=true}});
-      if(D.connu&&!UI.view)render()}).catch(function(){})})});
+      q.forEach(function(d){var x=d.data();if(D.connu||!x.parent)return;
+if(validPhone(x.phone)){D.parent=x.parent;D.phone=x.phone;D.email=x.email||D.email;D.connu=true}
+else{D.parent=D.parent||x.parent;D.phone=D.phone||x.phone||'';D.email=D.email||x.email||''}});
+D.parent=D.parent||u.displayName||'';D.email=D.email||u.email||'';
+if(!UI.view)render()}).catch(function(){})})});
 addEventListener('load',function(){if(/retour|id=/.test(location.search)||typeof firebase==='undefined'||!firebase.auth)return;
   var stop=firebase.auth().onAuthStateChanged(function(u){setTimeout(function(){stop()});if(!u||u.isAnonymous||!sessionStorage.getItem('code_'+u.uid))location.replace('parent.html')})});
 </script>
