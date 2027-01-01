@@ -1,7 +1,7 @@
 <!doctype html><html lang="fr"><head><link rel="manifest" href="parent.webmanifest"><script src="installer.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mes enfants</title>
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f5;color:#14231b}main{max-width:500px;margin:auto;padding:16px}h1{color:#087443}section{background:#fff;border:1px solid #d5e2da;border-radius:12px;padding:12px;margin-top:12px}
 button,a.b{display:inline-block;font:inherit;background:#087443;color:#fff;border:0;border-radius:8px;padding:11px 14px;margin-top:8px;text-decoration:none}small{color:#52665a}p{white-space:pre-wrap}</style></head><body><main>
-<h1>Mes enfants</h1><button id="go">Se connecter avec Google</button><div id="vue"></div><p id="msg"></p></main>
+<img src="logo-ecole.png" alt="Katanga Assurance" style="display:block;width:130px;margin:10px auto"><h1 style="text-align:center">École Parents</h1><button id="go" style="width:100%">Continuer avec Google</button><div id="vue"></div><p id="msg"></p></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -41,6 +41,7 @@ async function charger(u){
       if(b.empty)el(S,"div","Aucun point publié.");
     }catch(e){el(S,"p","Lecture impossible : "+(e.code||e.message))}
   }
-  const n=el(V,"a","Ajouter un abonnement");n.className="b";n.href="abonnement-parent.html";
+  if(q.empty)el(V,"p","Bienvenue. Pour suivre votre enfant, abonnez-vous à son école.");
+  const n=el(V,"a",q.empty?"S’abonner pour mon enfant":"Ajouter un enfant ou une école");n.className="b";n.href="abonnement-parent.html";
 }
 </script></body></html>

@@ -605,5 +605,10 @@ if(retId)chargerRetour(retId);else render();
 loadSchools();
 })();
 </script>
+<script>
+/* Abonnement réservé au parent connecté avec Google */
+addEventListener('load',function(){if(location.search||typeof firebase==='undefined'||!firebase.auth)return;
+  var stop=firebase.auth().onAuthStateChanged(function(u){setTimeout(function(){stop()});if(!u||u.isAnonymous)location.replace('parent.html')})});
+</script>
 </body>
 </html>
