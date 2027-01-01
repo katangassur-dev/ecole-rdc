@@ -421,7 +421,6 @@ function recap(){
 function submit1(){
   var e=[];
   if(!D.school)e.push('Choisissez l\'école de votre enfant.');
-  else if(!offered().length)e.push('Cette école n\'a pas encore fixé ses tarifs d\'abonnement.');
   if(D.school){if(!D.ad.province.trim())e.push("Indiquez la province de l'école.");if(!D.ad.ville.trim())e.push("Indiquez la ville de l'école.");if(!D.ad.commune.trim())e.push("Indiquez la commune de l'école.");if(D.ad.adresse.trim().length<3)e.push("Indiquez l'adresse de l'école (avenue, numéro, quartier).")}
   if(D.parent.trim().length<3)e.push('Indiquez votre nom complet.');
   if(!validPhone(D.phone))e.push('Indiquez un numéro WhatsApp valide (ex. +243 81 234 56 78).');
