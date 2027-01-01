@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>École RDC</title><meta name="theme-color" content="#087443">
+<link rel="manifest" href="ecole.webmanifest"><link rel="apple-touch-icon" href="icone-ecole-192.png">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f5;color:#14231b;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:460px;margin:auto;padding:24px 18px}h1{color:#087443;margin:0 0 4px}
+.c{display:block;background:#fff;border:1px solid #d5e2da;border-left:6px solid #087443;border-radius:12px;padding:16px;margin-top:12px;color:inherit;text-decoration:none}
+.c b{display:block;font-size:1.15rem}.c span{color:#52665a;font-size:.92rem}.off{opacity:.55;border-left-color:#999}
+p.i{font-size:.9rem;color:#52665a;margin-top:20px}
+#intro{position:fixed;inset:0;background:#fff;display:flex;align-items:center;justify-content:center;z-index:9;animation:fin .5s 2.5s forwards}
+#intro img{width:70vmin;animation:tour 2.4s ease-in-out}
+@keyframes tour{from{transform:rotateY(0) scale(.6)}to{transform:rotateY(720deg) scale(1)}}
+@keyframes fin{to{opacity:0;visibility:hidden}}
+.logo{display:block;width:120px;margin:0 auto 8px}
+</style></head><body><div id="intro" aria-hidden="true"><img src="logo-ecole.png" alt=""></div><main><img class="logo" src="logo-ecole.png" alt="Katanga Assurance"><h1>École RDC</h1><div>Choisissez votre accès</div><a class="c" href="abonnement-parent.html"><b>Parent</b><span>Abonnement aux services de l’école</span></a><a class="c" href="tableau-enseignant.html"><b>Enseignant</b><span>Cotes, présences et bulletins</span></a><a class="c" href="tableau-chef-etablissement.html"><b>Directeur ou préfet</b><span>Gestion de l’établissement</span></a><a class="c" href="coordination.html"><b>Coordination</b><span>Écoles, préfets et directeurs</span></a><div class="c off"><b>Administrateur</b><span>Bientôt disponible</span></div>
+<p class="i">Pour installer : sur Android, menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Sur iPhone, dans Safari, Partager puis « Sur l’écran d’accueil ».</p></main>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw-ecole.js").catch(()=>{});</script>
+</body></html>

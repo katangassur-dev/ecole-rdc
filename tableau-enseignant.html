@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="fr">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com https://*.firebaseapp.com; media-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script><meta name="rip-page" content="app"><meta name="rip-fbv" content="10.12.2"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#087443"><meta name="format-detection" content="telephone=no"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="École RDC"><meta property="og:title" content="Espace enseignant — École RDC"><meta property="og:description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta property="og:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="École RDC : Espace enseignant — École RDC"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Espace enseignant — École RDC"><meta name="twitter:description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta name="twitter:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><script src="config-publication.js"></script><script>/* ===== GARDE PUBLICATION : nettoyage entrée/sortie, anti-spam, validation, images/liens, consentement, mesure d'audience ===== */
+(function(){
+  if(window.__net)return;
+  var CFG=window.__cfg||{};
+  var APP=!!document.querySelector("meta[name=rip-page]");   /* page connectée (tableau de bord / administration) */
+  var WLIM=APP?300:12;
+  /* ---------- 1. Nettoyage des données ---------- */
+  var CTRL=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,
+      TAG=/<\s*\/?\s*[a-zA-Z!?][^>]*>?/g,PROTO=/\b(?:java|vb)script\s*:/gi,HANDLER=/\bon([a-z]{3,20})\s*=/gi,
+      IMG=/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/,MAX=APP?900000:5000;
+  function propre(s){
+    if(s.length>40&&IMG.test(s))return s.length>600000?"":s;
+    if(/^\s*data:/i.test(s))return "";
+    var p;do{p=s;s=s.replace(CTRL,"").replace(TAG,"").replace(PROTO,"").replace(HANDLER,"on-$1:")}while(s!==p);
+    return s.length>MAX?s.slice(0,MAX):s}
+  function champ(k,v){
+    if(typeof v!=="string")return v;
+    if(/^(telephone|whatsapp|tel|phone)/i.test(k)){var t=v.replace(/[^\d+ ()\-]/g,"").slice(0,24);return t}
+    if(/^e?-?mail$|^email/i.test(k)){v=v.trim().slice(0,120);return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(v)?v:""}
+    return v}
+  function net(v,d,k){d=d||0;if(d>14)return v;
+    if(typeof v==="string")return champ(k||"",propre(v));
+    if(Array.isArray(v))return v.map(function(x){return net(x,d+1,k)});
+    if(v&&typeof v==="object"){var P=Object.getPrototypeOf(v);
+      if(P===Object.prototype||P===null){var o={};for(var q in v){if(!Object.prototype.hasOwnProperty.call(v,q))continue;if(q==="__proto__"||q==="constructor"||q==="prototype")continue;o[propre(String(q))]=net(v[q],d+1,q)}return o}}
+    return v}
+  window.__net=net;
+  /* paramètres d'URL : jamais utilisés tels quels (ils pilotent des chemins Firestore) */
+  var DENY=/^(administrateurs?|admins?|users?|utilisateurs?|familles?|dossiers?|paiements?|payments?|factures?|credits?\w*|compta\w*|couts?\w*|versements?|codes?\w*|bons?\w*|messages?\w*|reservations?\w*|commandes?|secu\w*|config\w*|roles?|logs?|audit\w*)$/i;
+  window.__param=function(v,nom){
+    if(v==null)return "";v=String(v);
+    if(nom==="collection"){return /^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(v)&&!DENY.test(v)?v:""}
+    if(/(^|[a-z])(Id|id)$|^(dossier|numero\w*|commandeId|dossierId)$/.test(nom)){return /^[A-Za-z0-9_\-:.]{1,128}$/.test(v)?v:""}
+    if(nom==="retour")return /^[\w.\-]+\.html(\?[\w%=&.\-+]*)?$/.test(v)?v:"";
+    return propre(v).slice(0,80)};
+  /* écritures : nettoyage + limite de débit (12 écritures / minute / visiteur) */
+  function limite(k,n,ms){var now=Date.now(),a=[];try{a=JSON.parse(sessionStorage.getItem("rip_rl_"+k)||"[]").filter(function(t){return now-t<ms})}catch(e){}
+    if(a.length>=n)return false;a.push(now);try{sessionStorage.setItem("rip_rl_"+k,JSON.stringify(a))}catch(e){}return true}
+  window.__limite=limite;
+  function trop(){return Promise.reject(Object.assign(new Error("Trop de demandes. Réessayez dans une minute."),{code:"resource-exhausted"}))}
+  function upd(a){if(a.length&&a[0]&&typeof a[0]==="object"&&!a[0].segments&&!a[0]._methodName){a[0]=net(a[0])}else{for(var i=1;i<a.length;i+=2)a[i]=net(a[i])}return a}
+  window.__wrapFs=function(m){var o=Object.assign({},m);
+    if(m.addDoc)o.addDoc=function(r,d){return limite("w",WLIM,60000)?m.addDoc(r,net(d)):trop()};
+    if(m.setDoc)o.setDoc=function(r,d,op){return limite("w",WLIM,60000)?m.setDoc(r,net(d),op):trop()};
+    if(m.updateDoc)o.updateDoc=function(r){var a=upd(Array.prototype.slice.call(arguments,1));return limite("w",WLIM,60000)?m.updateDoc.apply(null,[r].concat(a)):trop()};
+    if(m.runTransaction)o.runTransaction=function(d,fn,op){return limite("w",WLIM,60000)?m.runTransaction(d,function(t){var s=t.set.bind(t),u=t.update.bind(t);t.set=function(r,x,p){return s(r,net(x),p)};t.update=function(r){var a=upd(Array.prototype.slice.call(arguments,1));return u.apply(null,[r].concat(a))};return fn(t)},op):trop()};
+    if(m.arrayUnion)o.arrayUnion=function(){return m.arrayUnion.apply(null,Array.prototype.map.call(arguments,function(x){return net(x)}))};
+    if(m.writeBatch)o.writeBatch=function(x){var b=m.writeBatch(x),s=b.set.bind(b),u=b.update.bind(b),c=b.commit.bind(b);
+      b.set=function(r,d,op){return s(r,net(d),op)};b.update=function(r){var a=upd(Array.prototype.slice.call(arguments,1));return u.apply(null,[r].concat(a))};
+      b.commit=function(){return limite("w",WLIM,60000)?c():trop()};return b};
+    return o};
+  var acDone=0,FBV=(document.querySelector("meta[name=rip-fbv]")||{}).content||"12.18.0",AV="https://www.gstatic.com/firebasejs/"+FBV+"/";
+  window.__appCheck=function(app){var k=CFG.appCheckKey;if(!k||acDone)return;
+    if(window.firebase&&firebase.initializeApp){var t=0,iv=setInterval(function(){
+        if(firebase.apps&&firebase.apps.length){clearInterval(iv);if(acDone)return;acDone=1;var s=document.createElement("script");s.src=AV+"firebase-app-check-compat.js";s.onload=function(){try{firebase.appCheck().activate(k,true)}catch(e){console.error("App Check",e)}};document.head.appendChild(s)}
+        else if(++t>40)clearInterval(iv)},250);return}
+    import(AV+"firebase-app.js").then(function(A){var t=0,iv=setInterval(function(){var a=app||A.getApps()[0];
+      if(a){clearInterval(iv);if(acDone)return;acDone=1;import(AV+"firebase-app-check.js").then(function(m){m.initializeAppCheck(a,{provider:new m.ReCaptchaV3Provider(k),isTokenAutoRefreshEnabled:true})}).catch(function(e){console.error("App Check",e)})}
+      else if(++t>40)clearInterval(iv)},250)}).catch(function(){})};
+  document.addEventListener("DOMContentLoaded",function(){window.__appCheck()});
+  /* ---------- 2. Formulaires : validation + anti-spam (champ piège, délai minimal, débit) ---------- */
+  var T0=Date.now();
+  function msg(f,t){var z=f.querySelector(".message-status")||f.querySelector("[role=alert]");
+    if(!z){z=document.createElement("div");z.setAttribute("role","alert");z.style.cssText="margin:8px 0;color:#b91c1c;font-weight:700";f.appendChild(z)}
+    z.className=(z.className||"").replace(/\bsuccess\b/g,"").trim();if(/message-status/.test(z.className)||z.classList.contains("message-status"))z.classList.add("error");z.textContent=t}
+  document.addEventListener("submit",function(e){var f=e.target;if(!f||f.tagName!=="FORM")return;
+    var stop=function(t){e.preventDefault();e.stopImmediatePropagation();if(t)msg(f,t)};
+    var hp=f.querySelector("input[name=website_hp]");if(hp&&hp.value){return stop("")}
+    var mdp=!!f.querySelector("input[type=password]");
+    if(!APP&&!mdp&&Date.now()-T0<2500)return stop("Veuillez patienter quelques secondes avant d’envoyer.");
+    var els=f.querySelectorAll("input,textarea,select");
+    for(var i=0;i<els.length;i++){var x=els[i];if(x.name==="website_hp"||x.type==="hidden"||x.type==="button"||x.type==="submit"||x.type==="file")continue;
+      var v=(x.value||"").trim();if(x.type!=="password"&&x.type!=="file")x.value=v;
+      if(x.required&&!v&&x.type!=="checkbox"&&x.type!=="radio")return stop("Veuillez remplir tous les champs obligatoires.");
+      if(x.type==="email"&&v&&!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(v))return stop("Adresse e-mail invalide.");
+      if(!APP&&x.tagName==="TEXTAREA"){if(x.required&&v&&v.length<5)return stop("Votre message est trop court.");if((v.match(/https?:\/\/|www\./gi)||[]).length>2)return stop("Les liens multiples ne sont pas autorisés dans le message.")}
+      if(!APP&&/<\s*\/?\s*[a-z!]/i.test(v)&&/[<>]/.test(v))return stop("Les caractères < et > ne sont pas autorisés.")}
+    if(mdp){if(!limite("login",10,600000))return stop("Trop de tentatives de connexion. Patientez quelques minutes.")}
+    else if(!APP&&!limite("form",3,600000))return stop("Trop d’envois. Réessayez dans quelques minutes.")},true);
+  /* fichiers : types et taille contrôlés avant tout envoi */
+  function okAccept(f,acc){var t=acc.split(",").map(function(s){return s.trim().toLowerCase()}).filter(Boolean);if(!t.length)return true;
+    var n=f.name.toLowerCase(),m=(f.type||"").toLowerCase();return t.some(function(a){return a[0]==="."?n.slice(-a.length)===a:(a.slice(-2)==="/*"?m.indexOf(a.slice(0,-1))===0:m===a)})}
+  document.addEventListener("change",function(e){var x=e.target;if(!x||x.tagName!=="INPUT"||x.type!=="file"||!x.files)return;
+    var OKT=/^(image\/(jpeg|png|webp|gif)|application\/(pdf|json)|text\/(plain|csv))$/,EXT=/\.(jpe?g|png|webp|gif|pdf|json|csv|txt)$/i,acc=x.getAttribute("accept")||"";
+    for(var i=0;i<x.files.length;i++){var f=x.files[i];
+      if(f.size>8*1024*1024||!EXT.test(f.name)||(f.type&&!OKT.test(f.type))||!okAccept(f,acc)){
+        x.value="";e.stopImmediatePropagation();e.preventDefault();
+        var z=x.parentNode&&x.parentNode.querySelector(".rip-fichier");if(!z){z=document.createElement("div");z.className="rip-fichier";z.setAttribute("role","alert");z.style.cssText="color:#b91c1c;font-weight:700;margin-top:6px";x.insertAdjacentElement("afterend",z)}
+        z.textContent="Fichier refusé : formats image, PDF, JSON, CSV ou texte, 8 Mo maximum.";return}}
+    var z2=x.parentNode&&x.parentNode.querySelector(".rip-fichier");if(z2)z2.textContent=""},true);
+  /* ---------- 3. Images, liens, champs : durcissement continu du DOM ---------- */
+  var ALT_DEF=CFG.altDefaut||"Photo illustrant la prestation";
+  function img(i){if(i.__g)return;i.__g=1;var s=i.getAttribute("src")||"";
+    if(s&&!/^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,|\.?\/?[\w\-\/.]+\.(png|jpe?g|webp|gif|svg|avif)(\?.*)?$)/i.test(s)){i.removeAttribute("src");i.style.display="none";return}
+    if(!(i.getAttribute("alt")||"").trim()){var box=i.closest("article,section,li,[class*=card],[class*=item],[class*=provider],[class*=org]"),h=box&&box.querySelector("h1,h2,h3,h4,.provider-name,.name,strong"),t=h&&h.textContent.replace(/\s+/g," ").trim().slice(0,90);i.setAttribute("alt",t?("Photo : "+t):ALT_DEF)}
+    if(!i.hasAttribute("loading"))i.setAttribute("loading","lazy");i.setAttribute("decoding","async");i.referrerPolicy="no-referrer";
+    i.addEventListener("error",function(){i.style.visibility="hidden"},{once:true})}
+  function lien(a){if(a.__g)return;a.__g=1;var h=a.getAttribute("href")||"";
+    if(/^\s*(javascript|data|vbscript):/i.test(h)){a.setAttribute("href","#");return}
+    if(/^https?:/i.test(h)&&!a.target)a.target="_blank";
+    if(a.target==="_blank")a.rel="noopener noreferrer"}
+  function champs(r){r.querySelectorAll("input[type=search]").forEach(function(x){x.maxLength=80;x.autocomplete="off";x.enterKeyHint="search"});
+    if(!APP)r.querySelectorAll("textarea:not([maxlength])").forEach(function(x){x.maxLength=2000});
+    if(!APP)r.querySelectorAll("input[type=text]:not([maxlength])").forEach(function(x){x.maxLength=120});
+    r.querySelectorAll("input[type=number]").forEach(function(x){x.inputMode="decimal";if(!APP&&!x.max)x.max="100000000"});
+    r.querySelectorAll("input[type=tel]").forEach(function(x){if(x.__t)return;x.__t=1;x.inputMode="tel";if(!x.autocomplete)x.autocomplete="tel";x.maxLength=24;x.addEventListener("input",function(){var v=x.value.replace(/[^\d+ ()\-]/g,"");if(v!==x.value)x.value=v})});
+    r.querySelectorAll("input[type=email]").forEach(function(x){x.inputMode="email";x.maxLength=120;x.autocapitalize="off"});
+    r.querySelectorAll("#nomVisiteur").forEach(function(x){x.autocomplete="name";x.minLength=2});
+    r.querySelectorAll("#emailVisiteur").forEach(function(x){x.autocomplete="email";x.inputMode="email"});
+    r.querySelectorAll("form").forEach(function(f){if(f.querySelector("input[name=website_hp]"))return;var h=document.createElement("input");h.type="text";h.name="website_hp";h.tabIndex=-1;h.autocomplete="off";h.setAttribute("aria-hidden","true");h.style.cssText="position:absolute;left:-9999px;width:1px;height:1px;opacity:0";f.appendChild(h)})}
+  function scan(r){if(r.nodeType!==1)return;if(r.tagName==="IMG")img(r);else if(r.tagName==="A")lien(r);
+    r.querySelectorAll&&(r.querySelectorAll("img").forEach(img),r.querySelectorAll("a[href]").forEach(lien),champs(r))}
+  document.addEventListener("DOMContentLoaded",function(){scan(document.body);new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(scan)})}).observe(document.body,{childList:true,subtree:true});consent()});
+  /* ---------- 4. Consentement cookies + mesure d'audience (chargée seulement après accord) ---------- */
+  window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+  gtag("consent","default",{analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",wait_for_update:500});
+  var GA=/^G-[A-Z0-9]{6,14}$/.test(CFG.gaId||"")?CFG.gaId:"";
+  function charger(){if(!GA||window.__gaOn)return;window.__gaOn=1;var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+GA;document.head.appendChild(s);gtag("js",new Date());gtag("config",GA,{anonymize_ip:true,allow_google_signals:false,allow_ad_personalization_signals:false})}
+  function lire(){try{return localStorage.getItem("ripConsent")}catch(e){return null}}
+  function ecrire(v){try{localStorage.setItem("ripConsent",v)}catch(e){}gtag("consent","update",{analytics_storage:v==="oui"?"granted":"denied"});if(v==="oui")charger()}
+  function consent(){
+    if(APP)return;
+    var st=document.createElement("style");st.textContent="#ripCk{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#0f172a;color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));font:15px/1.45 system-ui,Arial,sans-serif;box-shadow:0 -4px 20px rgba(0,0,0,.35)}#ripCk p{margin:0 0 10px;max-width:860px}#ripCk a{color:#fde047}#ripCk div{display:flex;gap:10px;flex-wrap:wrap}#ripCk button{min-height:44px;padding:10px 18px;border-radius:10px;font:700 15px system-ui,Arial,sans-serif;cursor:pointer;border:2px solid #fff;background:transparent;color:#fff}#ripCk button.o{background:#fde047;color:#0f172a;border-color:#fde047}.rip-pied{text-align:center;padding:14px 12px 96px;font:14px system-ui,Arial,sans-serif}.rip-pied a{color:inherit;text-decoration:underline;display:inline-block;padding:10px}";document.head.appendChild(st);
+    var pied=document.createElement("p");pied.className="rip-pied";pied.innerHTML='<a href="#" id="ripCkGerer">Gérer mes cookies</a>';document.body.appendChild(pied);
+    pied.querySelector("a").addEventListener("click",function(e){e.preventDefault();ouvrir()});
+    var c=lire();if(c==="oui")charger();else if(c!=="non")ouvrir()}
+  function ouvrir(){var b=document.getElementById("ripCk");if(b)return;b=document.createElement("div");b.id="ripCk";b.setAttribute("role","dialog");b.setAttribute("aria-label","Choix sur les cookies");
+    b.innerHTML="<p>Nous utilisons un cookie de mesure d’audience <b>anonymisé</b>, uniquement si vous l’acceptez, pour améliorer le site. Aucune publicité, aucune revente de données. Vous pouvez changer d’avis à tout moment via « Gérer mes cookies ».</p><div><button class=\"o\" type=\"button\" id=\"ripCkOui\">Accepter</button><button type=\"button\" id=\"ripCkNon\">Refuser</button></div>";
+    document.body.appendChild(b);var f=function(v){ecrire(v);b.remove()};document.getElementById("ripCkOui").onclick=function(){f("oui")};document.getElementById("ripCkNon").onclick=function(){f("non")};document.getElementById("ripCkOui").focus({preventScroll:true})}
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace enseignant — École RDC</title>
+<!--
+FIREBASE — collections utilisées (partagées avec la page du chef d'établissement) :
+ users/{uid}      : {role:"titulaire", nom, schoolId}
+ schools/{id}     : {nom, ...}
+ classes/{id}     : {schoolId, titulaireUid, titulaire, chef, niveau:"maternelle|primaire|secondaire", nom, section, option, annee,
+                     examNat, cours:[{n,mp,ens}], domaines:[{n}], locked:[6 booléens],
+                     periodes:{"0".."5" | "t0".."t2" : {statut:"brouillon|transmis|valide|rejete", note}}, proclame:{unité:{fait,date}}}
+ students/{id}    : {classId, schoolId, nom, post, pre, sexe, lieu, dn, perm, redoublant, notes:{"j_k":nombre}, mat:{"d_t":"A|EA|NA"},
+                     abs:{pres,aj,anj,ret}, app, cond, remarque, decision, exam}
+ presences/{classId_YYYY-MM-DD} : {classId, schoolId, date, m:{studentId:"P|AJ|ANJ|R"}}
+RÈGLES FIRESTORE : voir le fichier firestore.rules (sections 81 à 92).
+ - Le titulaire ne lit et ne modifie QUE sa classe ; chaque période est transmise séparément et VERROUILLÉE dès sa transmission.
+ - Il peut transmettre (brouillon -> transmis) mais jamais valider. La direction ne modifie jamais les points : elle envoie des REMARQUES (remarquesClasses) et SIGNALE les élèves douteux.
+ - Après transmission ou validation, toute modification passe par une demande (demandesModification) approuvée par la direction.
+ remarquesClasses/{id} : {schoolId, classId, titulaireUid, type, motif, texte, eleves, statut:"envoyee|vue|traitee|cloturee", reponse}
+ demandesModification/{id} : {schoolId, classId, classeNom, motif, demandeParUid, demandeParNom, statut:"en_attente|approuvee|refusee", approbations:[uid], creeLe}
+-->
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#1c2430;--mute:#6b7685;--line:#dde3ec;--accent:#0b5cad;--ok:#1a7f4b;--bad:#b3261e;--warn:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--accent);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+header .t{flex:1;min-width:0}header h1{margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header p{margin:2px 0 0;font-size:11px;opacity:.9}
+header select{max-width:150px}
+#kebab{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;width:40px;height:40px;font-size:22px;line-height:1;cursor:pointer}
+#menu{position:fixed;left:10px;top:54px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0003;min-width:230px;padding:6px;z-index:20;display:none}
+#menu.on{display:block}
+#menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;font:inherit;cursor:pointer;color:var(--ink)}
+#menu button:hover,#menu button.on{background:#eaf1fb;color:var(--accent)}#menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.miss{background:#fde7e5}
+main{padding:14px;max-width:1200px;margin:auto}
+section{display:none}section.on{display:block}
+h2{margin:0 0 12px;font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+label{font-size:12px;color:var(--mute);display:block}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
+input:disabled,select:disabled{background:#eee;color:#888}
+.btn{background:var(--accent);color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:center}
+th{background:#eef2f8;font-weight:600}td.l,th.l{text-align:left}
+input.n{width:70px;text-align:center}
+.calc{background:#f8fafc;font-weight:600}.fail{color:var(--bad)}.pass{color:var(--ok)}
+.small{font-size:12px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;color:var(--mute)}
+.stat b{display:block;font-size:24px;color:var(--ink);margin-top:2px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}.bar span.l{width:120px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--accent);min-width:2px}.bar .tr{flex:1;background:#eef2f8;border-radius:5px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;background:#dbe8fa;font-size:12px}
+.tag.ok{background:#d9f2e4;color:var(--ok)}.tag.bad{background:#fde7e5;color:var(--bad)}.tag.warn{background:#fff0d1;color:var(--warn)}
+.cc{cursor:pointer}.cc:hover{border-color:var(--accent)}
+#login{max-width:380px;margin:12vh auto;padding:0 14px}#login .card{padding:20px}#login input{width:100%;margin:4px 0 12px}
+#app{display:none}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;display:none;z-index:30}
+.fiche{max-width:900px;background:#fff;border:2px solid #111;padding:14px 18px;margin:auto}
+.fiche table th,.fiche table td{border-color:#222;font-size:12px}
+@media print{header,#menu,.noprint,section:not(#s-fiche){display:none!important}body{background:#fff}#s-fiche{display:block!important}}
+</style>
+<style>/* mobile, accessibilité, performance */img,video{max-width:100%;height:auto}html{-webkit-text-size-adjust:100%}body{overflow-wrap:anywhere}input,textarea,select{font-size:16px;max-width:100%}button,.btn,[role=button],input[type=submit]{min-height:44px}:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}table{max-width:100%}@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style></head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h2>Espace enseignant</h2>
+    <p class="small" id="cfgWarn" style="color:var(--bad)"></p>
+    <label>Adresse e-mail</label><input id="lEmail" type="email" autocomplete="username">
+    <label>Mot de passe</label><input id="lPass" type="password" autocomplete="current-password">
+    <button class="btn" id="lBtn" style="width:100%">Se connecter</button>
+    <p class="small" style="margin:12px 0 0"><a href="#" id="lReset">Mot de passe oublié ?</a></p>
+    <p class="small" id="lMsg" style="color:var(--bad)"></p>
+  </div>
+</div>
+
+<div id="app">
+<header>
+  <button id="kebab" aria-label="Menu">⋮</button>
+  <div class="t"><h1 id="hTitle">Tableau de bord</h1><p id="hSub"></p></div>
+  <select id="selClasse"></select>
+  <button id="saveBtn" class="btn" disabled style="font-weight:600">💾 Enregistrer</button>
+</header>
+<div id="menu"></div>
+<main>
+  <section id="s-accueil" class="on"></section>
+  <section id="s-eleves"></section>
+  <section id="s-cours"></section>
+  <section id="s-saisie"></section>
+  <section id="s-presences"></section>
+  <section id="s-obs"></section>
+  <section id="s-rang"></section>
+  <section id="s-remarques"></section>
+  <section id="s-resultats"></section>
+  <section id="s-fiche"></section>
+  <section id="s-sauv"></section>
+</main>
+</div>
+<div id="toast"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,reauthenticateWithCredential,EmailAuthProvider,updatePassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc as _setDoc,updateDoc as _updateDoc,deleteDoc as _deleteDoc,deleteField,collection,query,where,onSnapshot,writeBatch as _writeBatch,serverTimestamp,addDoc as _addDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ====== 1. COLLEZ ICI LA CONFIGURATION DE VOTRE PROJET FIREBASE ====== */
+const firebaseConfig={apiKey:"AIzaSyAGo_c7uWJIpWCcdwURby0xNiEHAf4pxoY",authDomain:"ripservice-ad8be.firebaseapp.com",projectId:"ripservice-ad8be",storageBucket:"ripservice-ad8be.firebasestorage.app",messagingSenderId:"574515535232",appId:"1:574515535232:web:59a7179dc9333ecb94b565"};
+/* MODE APERÇU : true = pas de mot de passe, lecture seule. Mettre false pour remettre la connexion. */
+const PREVIEW=false;
+/* ===================================================================== */
+
+const _ro=()=>Promise.reject(new Error("mode aperçu : lecture seule"));
+const setDoc=(...a)=>PREVIEW?_ro():_setDoc(...a),updateDoc=(...a)=>PREVIEW?_ro():_updateDoc(...a),deleteDoc=(...a)=>PREVIEW?_ro():_deleteDoc(...a),addDoc=(...a)=>PREVIEW?_ro():_addDoc(...a);
+const writeBatch=(...a)=>{if(!PREVIEW)return _writeBatch(...a);const b={};['set','update','delete'].forEach(k=>b[k]=()=>b);b.commit=_ro;return b};
+let DEMO=false;
+const DEFAULT_PW='123456';
+const CONFIGURED=!firebaseConfig.apiKey.startsWith("VOTRE");
+
+/* Diagnostic : toute erreur JavaScript s'affiche en bandeau rouge au lieu de bloquer la page en silence */
+window.addEventListener('error',e=>{try{let b=document.getElementById('errBanner');if(!b){b=document.createElement('div');b.id='errBanner';b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3261e;color:#fff;padding:8px 12px;font:13px system-ui;white-space:pre-wrap';document.body.appendChild(b)}b.textContent='Erreur : '+(e.message||e.error)+(e.lineno?' (ligne '+e.lineno+')':'')}catch(_){}});
+window.addEventListener('unhandledrejection',e=>{try{console.error(e.reason)}catch(_){}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=x=>(Math.round(x*10)/10).toString().replace('.',',');
+const has=v=>v!==null&&v!==undefined&&v!=='';
+const opts=(l,sel)=>l.map(o=>{const v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return `<option value="${esc(v)}" ${v==sel?'selected':''}>${esc(t)}</option>`}).join('');
+const COLS=['1re Période','2e Période','Examen 1er sem.','3e Période','4e Période','Examen 2e sem.'];
+const MULT=[1,1,2,1,1,2],TRIM=['1er trimestre','2e trimestre','3e trimestre'];
+const APPR=[['','—'],['A','A · Acquis'],['EA','EA · En cours'],['NA','NA · Non acquis']];
+const DECISIONS=['','Passe','Double','Repêchage','Réorienté','Exclu'];
+const PRES=[['','—'],['P','Présent'],['R','Retard'],['AJ','Abs. justifiée'],['ANJ','Abs. non justifiée']];
+const STAT={brouillon:['Brouillon','warn'],transmis:['Transmis au préfet','warn'],valide:['Validé','ok'],rejete:['À corriger','bad']};
+const COURS_PRESET={
+  primaire:[['Français',20],['Mathématiques',20],['Éveil (sciences, histoire, géographie)',10],['Éducation civique et morale',10],['Religion',10],['Éducation physique',10],['Dessin et travaux manuels',10],['Langue nationale',10]],
+  secondaire:[['Religion',10],['Éducation civique et morale',10],['Français',30],['Anglais',20],['Mathématiques',40],['Physique',30],['Chimie',20],['Biologie',20],['Histoire',10],['Géographie',10],['Informatique',10],['Éducation physique',10]]
+};
+const MENU=[['accueil','🏠 Tableau de bord'],['eleves','👥 Élèves et fiches'],['cours','📚 Branches'],['saisie','✏️ Saisie des points'],['presences','🗓️ Présences'],['obs','📝 Observations'],['rang','🏆 Classement'],['remarques','💬 Remarques de la direction'],['resultats','📤 Résultats (transmission)'],['sauv','💾 Sauvegarde']];
+const mention=p=>p<50?'Échec':p<70?'Satisfaction':p<80?'Distinction':p<90?'Grande distinction':'Plus grande distinction';
+const K=(j,k)=>j+'_'+k, nv=(e,j,k)=>e.notes?.[K(j,k)]??null;
+const full=e=>`${e.nom||''} ${e.post||''} ${e.pre||''}`.trim()||'(sans nom)';
+const today=()=>new Date().toISOString().slice(0,10);
+
+let detU=null,db,auth,U,SCH={},CL=[],C=null,ST=[],PR={},DM=[],RM=[],AU=null,cur='accueil',selCid=null,selEl=null,sc=0,sk=0,st=0,pdate=today(),unsub=[];
+
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)}
+
+if(!CONFIGURED){$('cfgWarn').textContent="Firebase n'est pas configuré : collez votre firebaseConfig en haut du script."}
+else{
+  const app=initializeApp(firebaseConfig);
+window.__appCheck&&window.__appCheck(app);auth=getAuth(app);
+  if(PREVIEW){const b=document.createElement('div');b.style.cssText='background:#b26a00;color:#fff;text-align:center;font-size:12px;padding:4px';b.id='pvBanner';b.textContent='MODE APERÇU — sans connexion, lecture seule';document.body.prepend(b)}
+  try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=initializeFirestore(app,{})}
+  if(PREVIEW){U={uid:'apercu',nom:'Aperçu',role:'titulaire'};$('login').style.display='none';$('app').style.display='block';}
+  onAuthStateChanged(auth,async u=>{
+    if(PREVIEW){if(!db){} else start();return}
+    if(!u){stopAll();$('app').style.display='none';$('login').style.display='block';return}
+    try{
+      const us=await getDoc(doc(db,'users',u.uid));
+      if(!us.exists()||!['titulaire','enseignant'].includes(window.__net(us.data()).role)){$('lMsg').textContent="Ce compte n'est pas un compte titulaire.";await signOut(auth);return}
+      U={uid:u.uid,...window.__net(us.data())};
+      if(U.schoolId){const s=await getDoc(doc(db,'schools',U.schoolId));if(s.exists())SCH=window.__net(s.data())}
+      $('login').style.display='none';$('app').style.display='block';
+      try{start()}catch(e){toast('Erreur au chargement : '+e.message);console.error(e)}
+      /* Mot de passe par défaut : changement OBLIGATOIRE tant que mdpChangeLe n'est pas enregistré */
+      if(!U.mdpChangeLe)setTimeout(()=>pwOpen(true),300);
+    }catch(e){$('lMsg').textContent="Connexion impossible : "+e.message}
+  });
+}
+function stopAll(){unsub.forEach(u=>u());unsub=[];CL=[];C=null;ST=[];PR={};DM=[];RM=[];AU=null}
+function start(){
+  stopAll();
+  if(!PREVIEW)unsub.push(onSnapshot(query(collection(db,'demandesModification'),where('demandeParUid','==',U.uid)),snap=>{
+    DM=snap.docs.map(d=>({id:d.id,...window.__net(d.data())}));renderSoft();
+  },e=>console.warn('Demandes de modification indisponibles :',e.message)));
+  if(!PREVIEW&&U.schoolId)unsub.push(onSnapshot(doc(db,'schools',U.schoolId),d=>{if(d.exists()){SCH=window.__net(d.data());renderSoft()}},e=>console.warn('École :',e.message)));
+  if(!PREVIEW)unsub.push(onSnapshot(query(collection(db,'remarquesClasses'),where('titulaireUid','==',U.uid)),snap=>{
+    RM=snap.docs.map(d=>({id:d.id,...window.__net(d.data())})).sort((a,b)=>(b.creeLe?.toMillis?.()||0)-(a.creeLe?.toMillis?.()||0));renderSoft();
+  },e=>console.warn('Remarques indisponibles :',e.message)));
+  unsub.push(onSnapshot(PREVIEW?collection(db,'classes'):query(collection(db,'classes'),where('titulaireUid','==',U.uid)),snap=>{
+    CL=snap.docs.map(d=>({id:d.id,...window.__net(d.data())}));applyPending();
+    const prev=C?.id;
+    C=CL.find(c=>c.id==selCid)||CL[0]||null;selCid=C?.id;
+    if(C&&C.id!==prev)watchClass();
+    renderHead();render();
+  },e=>{toast('Erreur classes : '+e.message);if(PREVIEW)loadDemo(e.message)}));
+}
+function loadDemo(why){
+  DEMO=true;stopAll();SCH={nom:'École démo (Firebase a refusé la lecture sans connexion)'};
+  const n=(a,b,c,d,e,f)=>({"0_0":a,"0_1":b,"0_2":c,"1_0":d,"1_1":e,"1_2":f});
+  C={id:'demo',nom:'6e Primaire',niveau:'primaire',annee:'2025-2026',schoolId:'demo',titulaireUid:'apercu',cours:[{n:'Mathématiques',mp:20,ens:'—'},{n:'Français',mp:20,ens:'—'}],domaines:[],locked:Array(6).fill(false),periodes:{}};
+  CL=[C];selCid='demo';
+  ST=[['Kabasele','Mbuyi','Jean','M',n(15,14,28,12,16,30)],['Ilunga','Tshala','Marie','F',n(18,17,35,16,15,32)],['Mukendi','Kalala','Paul','M',n(8,9,14,10,7,16)],['Mwamba','Ngoy','Grâce','F',n(12,13,24,14,12,26)]].map(([nom,post,pre,sexe,notes],i)=>({id:'d'+i,classId:'demo',nom,post,pre,sexe,notes,mat:{},abs:{},app:'',cond:'',remarque:'',decision:''}));
+  selEl=ST[0].id;renderHead();render();$('pvBanner').textContent='MODE APERÇU — données de démonstration ('+why+')';
+}
+let uS=null,uP=null,uA=null;
+function watchClass(){
+  if(DEMO)return;
+  uS&&uS();uP&&uP();uA&&uA();ST=[];PR={};AU=null;
+  uA=onSnapshot(doc(db,'autorisationsModification',C.id),d=>{AU=d.exists()?window.__net(d.data()):null;renderSoft()},e=>console.warn('Autorisation indisponible :',e.message));
+  uS=onSnapshot(query(collection(db,'students'),where('classId','==',C.id)),snap=>{
+    ST=snap.docs.map(d=>({id:d.id,...window.__net(d.data())})).sort((a,b)=>(a.nom||'').localeCompare(b.nom||''));applyPending();
+    if(!ST.find(e=>e.id==selEl))selEl=ST[0]?.id;
+    renderSoft();
+  },e=>toast('Erreur élèves : '+e.message));
+  uP=onSnapshot(query(collection(db,'presences'),where('classId','==',C.id)),snap=>{PR={};snap.docs.forEach(d=>PR[window.__net(d.data()).date]=window.__net(d.data()).m||{});applyPending();renderSoft()},e=>toast('Erreur présences : '+e.message));
+  unsub.push(()=>{uS&&uS();uP&&uP();uA&&uA()});
+}
+$('lBtn').onclick=async()=>{
+  if(!CONFIGURED)return;const m=$('lMsg'),b=$('lBtn');m.style.color='var(--bad)';m.textContent='';
+  const em=$('lEmail').value.trim(),p0=$('lPass').value;
+  if(!em||!p0){m.textContent='Entrez votre e-mail et votre mot de passe.';return}
+  b.disabled=true;m.style.color='var(--mute)';m.textContent='Connexion en cours…';
+  try{await signInWithEmailAndPassword(auth,em,p0);$('lPass').value='';m.textContent='Chargement de votre classe…';
+    setTimeout(()=>{if($('login').style.display!=='none'&&!m.textContent.startsWith('Ce compte')){m.style.color='var(--bad)';m.textContent='Connexion réussie mais le chargement a échoué : vérifiez Internet et la publication des règles Firestore.'}b.disabled=false},12000)}
+  catch(e){const c=e&&e.code||'';m.style.color='var(--bad)';
+    m.textContent=['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials','auth/invalid-email'].includes(c)?'E-mail ou mot de passe incorrect.':c==='auth/network-request-failed'?'Pas de connexion Internet.':c==='auth/too-many-requests'?'Trop de tentatives : patientez quelques minutes.':'Connexion impossible ('+(c||e.message)+').'}
+  b.disabled=false;
+};
+$('lReset').onclick=async e=>{e.preventDefault();if(!CONFIGURED||!$('lEmail').value)return $('lMsg').textContent="Entrez votre e-mail d'abord.";
+  try{await sendPasswordResetEmail(auth,$('lEmail').value.trim());$('lMsg').style.color='var(--ok)';$('lMsg').textContent='E-mail de réinitialisation envoyé.'}catch(er){$('lMsg').textContent='Erreur : '+er.message}};
+
+/* ===== Changer mon mot de passe ===== */
+function pwClose(){const b=$('pwBox');if(b)b.remove()}
+function pwOpen(first){
+  pwClose();
+  const d=document.createElement('div');d.id='pwBox';d.className='noprint';
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:12px';
+  d.innerHTML='<div class="card" style="max-width:400px;width:100%;margin:0">'
+   +'<h2 style="margin:0 0 8px">🔑 Changer mon mot de passe</h2>'
+   +(first?'<p class="small" style="margin:0 0 8px"><b>Première connexion :</b> pour sécuriser votre compte, remplacez le mot de passe par défaut ('+DEFAULT_PW+') par un mot de passe personnel avant de continuer.</p>':'')
+   +'<label>Mot de passe actuel</label><input id="pwOld" type="password" autocomplete="current-password" style="width:100%">'
+   +'<label style="margin-top:8px">Nouveau mot de passe (6 caractères min.)</label><input id="pwNew" type="password" autocomplete="new-password" style="width:100%">'
+   +'<label style="margin-top:8px">Confirmer le nouveau mot de passe</label><input id="pwNew2" type="password" autocomplete="new-password" style="width:100%">'
+   +'<p id="pwMsg" class="small fail" style="min-height:1.2em"></p>'
+   +'<div class="row" style="margin:0"><button class="btn" id="pwSaveBtn">Enregistrer</button>'+(first?'<button class="btn sec" data-out="1">Se déconnecter</button>':'<button class="btn sec" data-pwclose="1">Annuler</button>')+'</div>'
+   +'<p class="small" style="margin:10px 0 0"><a href="#" data-pwmail="1">Mot de passe actuel oublié ? Recevoir un e-mail de réinitialisation</a></p></div>';
+  document.body.appendChild(d);
+}
+function pwErr(e){
+  const c=(e&&e.code)||'';
+  if(c==='auth/wrong-password'||c==='auth/invalid-credential'||c==='auth/invalid-login-credentials')return 'Mot de passe actuel incorrect.';
+  if(c==='auth/weak-password')return 'Nouveau mot de passe trop faible (6 caractères minimum).';
+  if(c==='auth/password-does-not-meet-requirements')return 'Le nouveau mot de passe ne respecte pas les règles de sécurité (majuscule, minuscule, chiffre ou symbole).';
+  if(c==='auth/requires-recent-login'||c==='auth/user-token-expired')return 'Session expirée : déconnectez-vous, reconnectez-vous puis réessayez.';
+  if(c==='auth/too-many-requests')return 'Trop de tentatives. Patientez quelques minutes.';
+  if(c==='auth/network-request-failed')return 'Pas de connexion Internet.';
+  return 'Échec ('+(c||'erreur')+') : '+(e&&e.message?e.message:e);
+}
+async function pwSave(){
+  const m=$('pwMsg'),btn=$('pwSaveBtn'),o=$('pwOld').value,n=$('pwNew').value,n2=$('pwNew2').value,u=auth&&auth.currentUser;
+  m.className='small fail';
+  if(!u||!u.email){m.textContent='Session expirée : reconnectez-vous.';return}
+  if(!o||!n){m.textContent="Renseignez l'ancien et le nouveau mot de passe.";return}
+  if(n.length<6){m.textContent='Le nouveau mot de passe doit avoir au moins 6 caractères.';return}
+  if(n!==n2){m.textContent='La confirmation ne correspond pas.';return}
+  if(n===o){m.textContent="Le nouveau mot de passe doit être différent de l'ancien.";return}
+  btn.disabled=true;btn.textContent='Enregistrement…';m.textContent='';
+  try{
+    await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,o));
+    await updatePassword(u,n);
+    U.mdpChangeLe=true;
+    try{await _updateDoc(doc(db,'users',U.uid),{mdpChangeLe:serverTimestamp()})}catch(e2){console.warn('mdpChangeLe non enregistré :',e2.message)}
+    m.className='small pass';m.textContent='✔ Mot de passe modifié. Utilisez-le à votre prochaine connexion.';
+    btn.style.display='none';setTimeout(pwClose,1800);
+  }catch(e){console.error('Mot de passe :',e);m.textContent=pwErr(e);btn.disabled=false;btn.textContent='Enregistrer'}
+}
+async function pwMail(){
+  const m=$('pwMsg'),u=auth&&auth.currentUser;
+  if(!u||!u.email){m.textContent='Session expirée : reconnectez-vous.';return}
+  try{await sendPasswordResetEmail(auth,u.email);m.className='small pass';m.textContent='E-mail de réinitialisation envoyé à '+u.email+'.'}
+  catch(e){m.className='small fail';m.textContent=pwErr(e)}
+}
+
+/* ===== Écritures MANUELLES : rien n'est envoyé tant que l'enseignant n'a pas cliqué sur « Enregistrer » ===== */
+const queue={};let saving=false,errMsg='',lastSave='';
+const nPending=()=>Object.keys(queue).length;
+const clone=o=>o&&typeof o==='object'?JSON.parse(JSON.stringify(o)):o;
+function updSaveUI(){
+  const n=nPending(),b=$('saveBtn'),h=$('hSub');
+  if(b){b.disabled=saving||!n;b.textContent=saving?'Enregistrement…':(n?'💾 Enregistrer ('+n+')':'💾 Enregistrer');b.style.background=n?'#ffb703':'#fff';b.style.color=n?'#1c2430':'var(--accent)'}
+  if(!h)return;
+  h.style.color='';h.style.fontWeight='';
+  if(saving)h.textContent='Enregistrement en cours…';
+  else if(errMsg){h.textContent='⚠ Non enregistré : '+errMsg;h.style.color='#ffd2cf';h.style.fontWeight='700'}
+  else if(n){h.textContent='● '+n+' modification(s) NON enregistrée(s) — cliquez sur « Enregistrer »';h.style.fontWeight='700'}
+  else h.textContent=lastSave?'✓ Enregistré à '+lastSave:(SCH.nom||'');
+}
+function setPath(o,field,val){
+  const parts=field.split('.');let x=o;
+  for(let i=0;i<parts.length-1;i++){if(typeof x[parts[i]]!=='object'||x[parts[i]]===null)x[parts[i]]={};x=x[parts[i]]}
+  const k=parts[parts.length-1];if(val===null)delete x[k];else x[k]=val;
+}
+/* Remet par-dessus les données reçues de Firebase ce qui est saisi mais pas encore enregistré */
+function applyPending(){
+  Object.values(queue).forEach(q=>{
+    if(q.kind==='pres'){PR[q.date]={...(PR[q.date]||{}),[q.sid]:q.val};return}
+    const list=q.col==='classes'?CL:ST,o=list.find(x=>x.id==q.id);if(o)setPath(o,q.field,q.val);
+  });
+}
+function put(col,id,field,val){
+  queue[col+'|'+id+'|'+field]={kind:'doc',col,id,field,val:clone(val)};
+  errMsg='';updSaveUI();
+}
+function putPres(sid,val){
+  queue['pres|'+C.id+'|'+pdate+'|'+sid]={kind:'pres',classId:C.id,schoolId:C.schoolId||U.schoolId||'',date:pdate,sid,val};
+  errMsg='';updSaveUI();
+}
+async function saveAll(){
+  if(saving||!nPending())return;
+  saving=true;errMsg='';updSaveUI();
+  const items=Object.entries(queue);let fail='';
+  await Promise.all(items.map(([key,q])=>{
+    const p=q.kind==='pres'
+      ?setDoc(doc(db,'presences',q.classId+'_'+q.date),{classId:q.classId,schoolId:q.schoolId,date:q.date,m:{[q.sid]:q.val}},{merge:true})
+      :updateDoc(doc(db,q.col,q.id),{[q.field]:q.val===null?deleteField():q.val});
+    return p.then(()=>{if(queue[key]===q)delete queue[key]}).catch(e=>{fail=e.message||String(e)});
+  }));
+  saving=false;
+  if(fail){errMsg=fail;toast('Échec : '+fail)}
+  else{lastSave=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});toast('✓ Enregistré')}
+  updSaveUI();
+}
+window.addEventListener('beforeunload',e=>{if(nPending()){e.preventDefault();e.returnValue=''}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveAll()}});
+/* Verrouillage PAR PÉRIODE : une période transmise ou validée ne se modifie plus,
+   sauf autorisation active accordée par la direction (procédure de modification). */
+const UN=()=>C?.niveau==='maternelle'?['t0','t1','t2']:['0','1','2','3','4','5'];
+const uKey=k=>C?.niveau==='maternelle'?'t'+k:String(k);
+const PS=u=>C?.periodes?.[u]?.statut||'brouillon';
+const vr=u=>['transmis','valide'].includes(PS(u));
+const authOn=()=>!!AU&&AU.statut==='active'&&(AU.expireLe?.toMillis?.()||0)>Date.now();
+const anyLock=()=>!authOn()&&UN().some(vr);
+const finLock=()=>!authOn()&&(C?.niveau==='primaire'?vr('8'):(vr('5')||vr('t2')));
+const ro=()=>PREVIEW||!C||finLock();
+const roC=()=>PREVIEW||!C||anyLock();
+/* CALENDRIER DE SAISIE fixé par la direction (calendrier officiel) : hors délai, ni saisie ni transmission */
+const tsd=t=>t&&t.toDate?t.toDate():null;
+const fmtD=d=>d?d.toLocaleDateString('fr-FR'):'—';
+function win(u){
+  const cal=(SCH.calendrier||{})[u]||{},du=tsd(cal.du),au=tsd(cal.au),ext=tsd(C?.delais?.[u]?.au),now=new Date();
+  if(!du&&!au)return{st:'libre'};
+  if(du&&now<du)return{st:'avant',du,au};
+  if(au&&now>au&&!(ext&&now<=ext))return{st:'ferme',du,au,ext};
+  return{st:'ouvert',du,au:(ext&&au&&ext>au)?ext:au,ext};
+}
+const wOpen=u=>['libre','ouvert'].includes(win(u).st);
+function winTag(u){const w=win(u);
+  if(w.st==='libre')return '<span class="small">Pas de délai fixé</span>';
+  if(w.st==='avant')return `<span class="tag warn">Ouvre le ${fmtD(w.du)}</span>`;
+  if(w.st==='ferme')return `<span class="tag bad">Délai dépassé (${fmtD(w.au)})</span>`;
+  return `<span class="tag ok">Saisie ouverte jusqu'au ${fmtD(w.au)}</span>${w.ext?' <span class="small">(prolongé)</span>':''}`;}
+const locked=k=>PREVIEW||!C||(!authOn()&&(vr(uKey(k))||!wOpen(uKey(k))))||!!C.locked?.[k];
+const nbTrans=()=>UN().filter(vr).length;
+const nonLues=()=>RM.filter(r=>r.statut==='envoyee').length;
+const TYPR={remarque:'Remarque',inscrire:'À inscrire',supprimer:'À supprimer',points:'Points / saisie',autre:'Autre'};
+
+/* ===== Calculs ===== */
+function calc(){
+  const cours=C.cours||[],sm=cours.reduce((a,c)=>a+(+c.mp||0),0);
+  const act=COLS.map((_,k)=>ST.some(e=>cours.some((_,j)=>has(nv(e,j,k)))));
+  const maxAct=act.reduce((a,x,k)=>a+(x?MULT[k]*sm:0),0);
+  const rows=ST.map(e=>{
+    const col=COLS.map((_,k)=>cours.reduce((a,_,j)=>a+(+nv(e,j,k)||0),0));
+    const any=COLS.map((_,k)=>cours.some((_,j)=>has(nv(e,j,k))));
+    const tot=col.reduce((a,x,k)=>a+(act[k]?x:0),0);
+    return{e,col,any,tg:col.reduce((a,x)=>a+x,0),pct:maxAct?tot/maxAct*100:0};
+  });
+  rows.forEach(r=>r.rang=1+rows.filter(x=>x.pct>r.pct+1e-9).length);
+  return{rows,sm,act,cours};
+}
+
+/* ===== Rendu ===== */
+function renderHead(){
+  $('selClasse').style.display=CL.length>1?'':'none';
+  $('selClasse').innerHTML=CL.map(c=>`<option value="${c.id}" ${c.id==selCid?'selected':''}>${esc(c.nom)}${c.option?' · '+esc(c.option):''}</option>`).join('');
+  $('menu').innerHTML=MENU.map(([k,l])=>`<button data-go="${k}" class="${k==cur?'on':''}">${l}${k==='remarques'&&nonLues()?' <span class="tag bad">'+nonLues()+'</span>':''}</button>`).join('')+'<hr><button data-pw="1">🔑 Changer mon mot de passe</button><button data-out="1">🚪 Déconnexion</button>';
+  $('hTitle').textContent=MENU.find(m=>m[0]==cur)?.[1].slice(3)||'Fiche élève';
+  $('kebab').innerHTML='⋮'+(nonLues()?'<i style="position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#ffb703"></i>':'');
+  updSaveUI();
+}
+function render(skip){renderHead();if(cur!==skip)(R[cur]||R.accueil)()}
+/* On ne redessine pas la page seulement quand l'enseignant est en train de TAPER dans une case
+   (sinon le curseur saute). Après un clic sur un bouton (ajouter un élève, clôturer…), la page se met à jour. */
+function renderSoft(){const a=document.activeElement;const typing=!!a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!['checkbox','file','button'].includes(a.type)))&&!!a.closest('main');render(typing?a.closest('section').id.slice(2):undefined)}
+const noClass=()=>'<div class="card">Aucune classe ne vous est attribuée pour le moment. Contactez le chef d\'établissement.</div>';
+const stat=(l,v)=>`<div class="stat">${l}<b>${v}</b></div>`;
+const bar=(l,v,max,txt)=>`<div class="bar"><span class="l" title="${esc(l)}">${esc(l)}</span><div class="tr"><i style="width:${max?Math.max(0,v/max*100):0}%"></i></div><span>${txt??v}</span></div>`;
+
+function statsBlock(){
+  const M=ST.filter(e=>e.sexe==='M').length,F=ST.length-M,td=PR[today()];
+  const pres=td?Object.values(td).filter(x=>x==='P'||x==='R').length:null;
+  if(C.niveau==='maternelle'){
+    const tot=ST.length*(C.domaines||[]).length*3,ac=ST.reduce((a,e)=>a+Object.values(e.mat||{}).filter(v=>v==='A').length,0),ev=ST.reduce((a,e)=>a+Object.values(e.mat||{}).filter(Boolean).length,0);
+    return `<div class="stats">${stat('Effectif',ST.length)}${stat('Garçons / Filles',M+' / '+F)}${stat('Domaines acquis',ev?f(ac/ev*100)+' %':'—')}${stat("Présents aujourd'hui",pres===null?'—':pres+' / '+ST.length)}</div>`;
+  }
+  const {rows,act,cours}=calc(),adm=rows.filter(r=>r.pct>=50),admM=adm.filter(r=>r.e.sexe==='M').length;
+  const cells=ST.length*cours.length*6,filled=ST.reduce((a,e)=>a+Object.values(e.notes||{}).filter(has).length,0);
+  return `<div class="stats">${stat('Effectif',ST.length)}${stat('Garçons / Filles',M+' / '+F)}
+   ${stat('Moyenne de la classe',rows.length?f(rows.reduce((a,r)=>a+r.pct,0)/rows.length)+' %':'—')}
+   ${stat('Réussite (≥ 50 %)',rows.length?`${adm.length} · ${f(adm.length/rows.length*100)} %`:'—')}
+   ${stat('Réussite G / F',`${admM} / ${adm.length-admM}`)}
+   ${stat('Périodes évaluées',act.filter(Boolean).length+' / 6')}
+   ${stat('Points saisis',cells?f(filled/cells*100)+' %':'—')}
+   ${stat("Présents aujourd'hui",pres===null?'—':pres+' / '+ST.length)}</div>`;
+}
+const R={};
+R.accueil=()=>{
+  const el=$('s-accueil');if(!C){el.innerHTML=noClass();return}
+  const nt=nbTrans();
+  let h=`<div class="row" style="align-items:center"><h2 style="margin:0">${esc(C.nom)}${C.option?' · '+esc(C.option):''}</h2><span class="tag ${nt===UN().length?'ok':nt?'warn':''}">${nt}/${UN().length} période(s) transmise(s)</span><span class="small">Année ${esc(C.annee||'')}</span></div>`;
+  if(nonLues())h+=`<div class="card" style="border-color:#ffb703;background:#fff8e6"><b>💬 ${nonLues()} remarque(s) de la direction à lire</b> <button class="btn" data-go="remarques" style="margin-left:8px">Ouvrir</button></div>`;
+  const cw=UN().filter(u=>(SCH.calendrier||{})[u]);
+  if(cw.length)h+=`<div class="card"><b>🗓️ Calendrier de saisie des points</b><div style="margin-top:8px">${cw.map(u=>`<div class="row" style="margin:4px 0;align-items:center"><span style="min-width:150px">${(C.niveau==='maternelle'?TRIM:COLS)[UN().indexOf(u)]}</span>${winTag(u)}</div>`).join('')}</div></div>`;
+  const fl=ST.filter(e=>e.signale);
+  if(fl.length)h+=`<div class="card" style="border-color:var(--bad)"><b>⚑ ${fl.length} élève(s) signalé(s) par la direction</b><p class="small" style="margin:6px 0 0">${fl.map(e=>esc(full(e))+' — '+esc(e.signaleMotif||'')).join('<br>')}</p></div>`;
+  h+=statsBlock();
+  if(C.niveau!=='maternelle'&&ST.length){
+    const {rows,cours}=calc(),ms=['Plus grande distinction','Grande distinction','Distinction','Satisfaction','Échec'];
+    const cnt=ms.map(m=>rows.filter(r=>mention(r.pct)===m).length);
+    const avg=cours.map((c,j)=>{let s=0,n=0;ST.forEach(e=>COLS.forEach((_,k)=>{const v=nv(e,j,k);if(has(v)){s+=v/(c.mp*MULT[k]);n++}}));return n?s/n*100:null});
+    const top=[...rows].sort((a,b)=>a.rang-b.rang).slice(0,3);
+    h+=`<div class="g2"><div class="card"><b>Répartition par mention</b>${ms.map((m,i)=>bar(m,cnt[i],ST.length)).join('')}</div>
+    <div class="card"><b>Moyenne par branche</b>${cours.map((c,j)=>bar(c.n,avg[j]||0,100,avg[j]===null?'—':f(avg[j])+' %')).join('')||'<p class="small">Aucune branche.</p>'}</div>
+    <div class="card"><b>Meilleurs élèves</b>${top.filter(r=>r.pct>0).map(r=>`<div class="bar"><span class="l" style="width:auto;flex:1">${r.rang}. ${esc(full(r.e))}</span><span>${f(r.pct)} %</span></div>`).join('')||'<p class="small">En attente des premiers points.</p>'}</div></div>`;
+  }
+  h+=`<div class="card"><b>Mes classes et branches attribuées</b><div class="g2" style="margin-top:10px">`+CL.map(c=>`<div class="card cc" data-pick="${c.id}" style="margin:0;${c.id==selCid?'border-color:var(--accent)':''}"><b>${esc(c.nom)}</b> <span class="tag">${esc(c.niveau)}</span><p class="small" style="margin:6px 0 0">${(c.cours||[]).map(x=>esc(x.n)).join(' · ')||(c.domaines||[]).length+' domaines de développement'}</p></div>`).join('')+'</div></div>';
+  el.innerHTML=h;
+};
+R.eleves=()=>{
+  const el=$('s-eleves');if(!C){el.innerHTML=noClass();return}
+  const d=ro(),dl=anyLock();
+  let h=`<h2>Élèves — ${esc(C.nom)} (${ST.length})</h2>${ST.some(e=>e.signale)?'<p><span class="tag bad">⚑ Des élèves ont été signalés par la direction : vérifiez-les ou supprimez-les.</span></p>':''}<div class="card"><div class="row"><button class="btn" id="addEleve" ${d?'disabled':''}>+ Ajouter un élève</button></div><div class="wrap"><table><tr><th>N°</th><th class="l">Nom</th><th class="l">Post-nom</th><th class="l">Prénom</th><th>Sexe</th><th class="l">Lieu naiss.</th><th>Date naiss.</th><th>N° perm.</th><th>Red.</th><th></th></tr>`;
+  ST.forEach((e,i)=>{const inp=(k,w)=>`<td><input data-el="${e.id}" data-k="${k}" value="${esc(e[k])}" style="width:${w}px" ${d?'disabled':''}></td>`;
+    h+=`<tr><td>${i+1}</td>${inp('nom',110)}${inp('post',110)}${inp('pre',110)}<td><select data-els="${e.id}" data-k="sexe" ${d?'disabled':''}>${opts(['M','F'],e.sexe)}</select></td>${inp('lieu',100)}${inp('dn',90)}${inp('perm',100)}<td><input type="checkbox" data-elc="${e.id}" ${e.redoublant?'checked':''} ${d?'disabled':''}></td><td style="white-space:nowrap"><button class="btn sec" data-fiche="${e.id}">Fiche</button> <button class="btn sec" data-del="${e.id}" ${d||(dl&&!e.signale)?'disabled':''}>✕</button>${e.signale?' <span class="tag bad" title="'+esc(e.signaleMotif||'')+'">⚑ Signalé</span>':''}</td></tr>`});
+  el.innerHTML=h+'</table></div></div>';
+};
+R.cours=()=>{
+  const el=$('s-cours');if(!C){el.innerHTML=noClass();return}
+  const d=roC();
+  if(C.niveau==='maternelle'){
+    let h='<h2>Domaines de développement</h2><div class="card"><p class="small">Appréciations A, EA, NA par trimestre, sans total ni classement.</p><table>';
+    (C.domaines||[]).forEach((x,i)=>h+=`<tr><td class="l"><input data-dn="${i}" value="${esc(x.n)}" style="width:340px" ${d?'disabled':''}></td><td><button class="btn sec" data-dd="${i}" ${d?'disabled':''}>✕</button></td></tr>`);
+    el.innerHTML=h+`</table><p><button class="btn" id="addDom" ${d?'disabled':''}>+ Ajouter un domaine</button></p></div>`;return;
+  }
+  const cours=C.cours||[],sm=cours.reduce((a,c)=>a+(+c.mp||0),0);
+  let h=`<h2>Branches</h2><div class="card">${!cours.length&&COURS_PRESET[C.niveau]?`<div class="row"><button class="btn" id="presetBtn" ${d?'disabled':''}>Utiliser le modèle de branches du niveau ${esc(C.niveau)}</button><span class="small">ou ajoutez vos branches une à une ci-dessous (vous pourrez tout modifier).</span></div>`:''}<p class="small">Maximum de la période par branche. Examen = 2 × période ; semestre = 4 × ; année = 8 ×.</p><div class="wrap"><table><tr><th class="l">Branche</th><th class="l">Enseignant</th><th>Max période</th><th>Max exam.</th><th>Max sem.</th><th>Max année</th><th></th></tr>`;
+  cours.forEach((c,j)=>h+=`<tr><td class="l"><input data-cn="${j}" value="${esc(c.n)}" style="width:220px" ${d?'disabled':''}></td><td><input data-ce="${j}" value="${esc(c.ens)}" style="width:140px" ${d?'disabled':''}></td><td><input class="n" type="number" min="1" data-cm="${j}" value="${c.mp}" ${d?'disabled':''}></td><td>${c.mp*2}</td><td>${c.mp*4}</td><td>${c.mp*8}</td><td><button class="btn sec" data-cd="${j}" ${d?'disabled':''}>✕</button></td></tr>`);
+  el.innerHTML=h+`<tr class="calc"><td class="l">TOTAL</td><td></td><td>${sm}</td><td>${sm*2}</td><td>${sm*4}</td><td>${sm*8}</td><td></td></tr></table></div><p><button class="btn" id="addCours" ${d?'disabled':''}>+ Ajouter une branche</button></p></div>`;
+};
+R.saisie=()=>{
+  const el=$('s-saisie');if(!C){el.innerHTML=noClass();return}
+  const uk=uKey(C.niveau==='maternelle'?st:sk),ban=(vr(uk)&&!authOn())?`<p><span class="tag warn">Cette période est ${PS(uk)==='valide'?'validée':'transmise'} : saisie verrouillée. Pour corriger, faites une demande de modification (rubrique Résultats).</span></p>`:(authOn()?'<p><span class="tag ok">Autorisation de modification active : correction possible.</span></p>':(!wOpen(uk)?`<p>${winTag(uk)} — la saisie est fermée. Demandez un nouveau délai au chef d'établissement.</p>`:`<p>${winTag(uk)}</p>`));
+  if(C.niveau==='maternelle'){
+    const lk=locked(st);
+    let h=`<h2>Saisie des appréciations</h2>${ban}<div class="card"><div class="row"><div><label>Trimestre</label><select id="selTri">${opts(TRIM.map((x,i)=>[i,x]),st)}</select></div></div><div class="wrap"><table><tr><th class="l">Élève</th>${(C.domaines||[]).map(d=>`<th>${esc(d.n)}</th>`).join('')}</tr>`;
+    ST.forEach(e=>h+=`<tr><td class="l">${esc(full(e))}</td>`+(C.domaines||[]).map((_,d)=>`<td><select data-m="${e.id}" data-d="${d}" ${lk?'disabled':''}>${opts(APPR,e.mat?.[d+'_'+st]||'')}</select></td>`).join('')+'</tr>');
+    el.innerHTML=h+'</table></div></div>';return;
+  }
+  const cours=C.cours||[];if(!cours.length){el.innerHTML='<div class="card">Aucune branche. Ajoutez-en dans la rubrique Branches.</div>';return}
+  if(sc>=cours.length)sc=0;
+  const c=cours[sc],mx=c.mp*MULT[sk],lk=locked(sk),own=!ro()&&C.locked?.[sk];
+  let h=`<h2>Saisie des points</h2>${ban}<div class="card"><div class="row"><div><label>Branche</label><select id="selCours">${opts(cours.map((x,j)=>[j,x.n]),sc)}</select></div>
+   <div><label>Période / examen</label><select id="selCol">${opts(COLS.map((x,i)=>[i,x]),sk)}</select></div>
+   <div class="small">Maximum : <b>${mx}</b></div>
+   <button class="btn sec" id="lockBtn" ${(PREVIEW||(vr(uKey(sk))&&!authOn()))?'disabled':''}>${C.locked?.[sk]?'Rouvrir cette période':'Clôturer cette période'}</button>${C.locked?.[sk]?'<span class="tag bad">Clôturée</span>':''}</div>
+   <div class="wrap"><table><tr><th>N°</th><th class="l">Élève</th><th>Point /${mx}</th><th>%</th></tr>`;
+  ST.forEach((e,i)=>{const v=nv(e,sc,sk);h+=`<tr><td>${i+1}</td><td class="l">${esc(full(e))}</td><td><input class="n" type="number" min="0" max="${mx}" step="0.5" value="${has(v)?v:''}" data-e="${e.id}" ${lk?'disabled':''}></td><td class="calc" data-p="${e.id}">${has(v)?f(v/mx*100):''}</td></tr>`});
+  el.innerHTML=h+'</table></div><p class="small">Case vide = pas encore évalué. Cliquez sur « Enregistrer » pour sauvegarder, puis transmettez la période au préfet depuis la rubrique Résultats.</p></div>';
+};
+R.presences=()=>{
+  const el=$('s-presences');if(!C){el.innerHTML=noClass();return}
+  const m=PR[pdate]||{},d=ro();
+  const cnt=c=>Object.values(m).filter(x=>x===c).length;
+  let h=`<h2>Présences</h2><div class="card"><div class="row"><div><label>Date</label><input type="date" id="pDate" value="${pdate}"></div><button class="btn sec" id="allP" ${d?'disabled':''}>Tous présents</button>
+   <span class="small">Présents ${cnt('P')} · Retards ${cnt('R')} · Abs. just. ${cnt('AJ')} · Abs. non just. ${cnt('ANJ')}</span></div><div class="wrap"><table><tr><th>N°</th><th class="l">Élève</th><th>Statut</th></tr>`;
+  ST.forEach((e,i)=>h+=`<tr><td>${i+1}</td><td class="l">${esc(full(e))}</td><td><select data-pr="${e.id}" ${d?'disabled':''}>${opts(PRES,m[e.id]||'')}</select></td></tr>`);
+  el.innerHTML=h+'</table></div></div>';
+};
+R.obs=()=>{
+  const el=$('s-obs');if(!C){el.innerHTML=noClass();return}
+  const d=ro(),mat=C.niveau==='maternelle';
+  let h=`<h2>Observations</h2><div class="card"><div class="row"><button class="btn sec" id="fromPres" ${d?'disabled':''}>Calculer les absences depuis les présences</button></div><p class="small">Présences, application, conduite, remarque, décision proposée et résultat d'examen national.</p><div class="wrap"><table><tr><th class="l">Élève</th><th>Jours présence</th><th>Abs. just.</th><th>Abs. non just.</th><th>Retards</th>${mat?'':'<th>Application</th><th>Conduite</th>'}<th class="l">Remarque</th>${C.examNat?`<th>${esc(C.examNat)} (%)</th>`:''}<th>Décision proposée</th></tr>`;
+  ST.forEach(e=>{const a=k=>`<td><input class="n" data-ob="${e.id}" data-k="abs.${k}" value="${esc(e.abs?.[k])}" style="width:60px" ${d?'disabled':''}></td>`;
+    h+=`<tr><td class="l">${esc(full(e))}</td>${a('pres')}${a('aj')}${a('anj')}${a('ret')}`+(mat?'':`<td><input data-ob="${e.id}" data-k="app" value="${esc(e.app)}" style="width:90px" ${d?'disabled':''}></td><td><input data-ob="${e.id}" data-k="cond" value="${esc(e.cond)}" style="width:90px" ${d?'disabled':''}></td>`)+
+     `<td><input data-ob="${e.id}" data-k="remarque" value="${esc(e.remarque)}" style="width:200px" ${d?'disabled':''}></td>`+(C.examNat?`<td><input class="n" data-ob="${e.id}" data-k="exam" value="${esc(e.exam)}" ${d?'disabled':''}></td>`:'')+
+     `<td><select data-obs="${e.id}" ${d?'disabled':''}>${opts(DECISIONS.map(x=>[x,x||'—']),e.decision||'')}</select></td></tr>`});
+  el.innerHTML=h+'</table></div></div>';
+};
+R.rang=()=>{
+  const el=$('s-rang');if(!C){el.innerHTML=noClass();return}
+  let h='<h2>Classement</h2>'+statsBlock();
+  if(C.niveau==='maternelle'){el.innerHTML=h+'<div class="card">Pas de classement en maternelle.</div>';return}
+  const {rows,sm}=calc(),s=[...rows].sort((a,b)=>a.rang-b.rang);
+  h+='<div class="card wrap"><table><tr><th>Place</th><th class="l">Élève</th><th>Sexe</th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'<th>Total</th><th>%</th><th>Mention</th></tr>';
+  s.forEach(r=>h+=`<tr><td>${r.rang}</td><td class="l">${esc(full(r.e))}</td><td>${r.e.sexe||''}</td>`+r.col.map((x,k)=>`<td>${r.any[k]?f(x):''}</td>`).join('')+`<td class="calc">${f(r.tg)}/${sm*8}</td><td class="calc ${r.pct<50?'fail':'pass'}">${f(r.pct)}</td><td class="${r.pct<50?'fail':'pass'}">${mention(r.pct)}</td></tr>`);
+  el.innerHTML=h+'</table></div>';
+};
+R.resultats=()=>{
+  const el=$('s-resultats');if(!C){el.innerHTML=noClass();return}
+  const mat=C.niveau==='maternelle',labels=mat?TRIM:COLS;
+  const hasData=i=>mat?ST.some(e=>(C.domaines||[]).some((_,d)=>e.mat?.[d+'_'+i])):ST.some(e=>(C.cours||[]).some((_,j)=>has(nv(e,j,i))));
+  const empty=i=>mat?ST.reduce((a,e)=>a+(C.domaines||[]).filter((_,d)=>!e.mat?.[d+'_'+i]).length,0):ST.reduce((a,e)=>a+(C.cours||[]).filter((_,j)=>!has(nv(e,j,i))).length,0);
+  let h=`<h2>Résultats — transmission par période</h2><div class="card"><p class="small">Transmettez chaque période au préfet quand la saisie est terminée. <b>Une période transmise ou validée est verrouillée</b> : ni vous ni la direction ne pouvez plus modifier ses points. Le préfet peut vous la renvoyer avec un message ; sinon, seule une demande de modification approuvée permet de corriger.</p>
+  <div class="wrap"><table><tr><th class="l">Période</th><th>Statut</th><th class="l">Délai de saisie</th><th>Proclamation</th><th class="l">Message de la direction</th><th></th></tr>`;
+  UN().forEach((u,i)=>{
+    const s=PS(u),[sl,sc2]=STAT[s],pr=C.proclame?.[u]?.fait,note=C.periodes?.[u]?.note||'';
+    const can=(s==='brouillon'||s==='rejete')&&hasData(i)&&!PREVIEW&&wOpen(u);
+    h+=`<tr><td class="l"><b>${labels[i]}</b></td><td><span class="tag ${sc2}">${sl}</span></td><td class="l">${winTag(u)}</td><td>${pr?'<span class="tag ok">Proclamée</span>':'<span class="small">—</span>'}</td><td class="l small">${esc(note)}</td><td>${can?`<button class="btn" data-send="${u}">Transmettre</button>`:(s==='brouillon'||s==='rejete'?'<span class="small">'+(!hasData(i)?'Aucun point saisi':(!wOpen(u)?'Hors délai':''))+'</span>':'')}</td></tr>`;
+  });
+  h+='</table></div></div>';
+  /* ---- Résultats détaillés de la période, à vérifier AVANT de transmettre ---- */
+  {
+    const dk=detU!==null&&detU<UN().length?detU:Math.max(0,UN().findIndex((_,i)=>hasData(i))),u=UN()[dk];
+    h+=`<div class="card"><b>🔎 Résultats détaillés avant transmission</b><p class="small" style="margin:4px 0 8px">Vérifiez élève par élève et branche par branche ce que le préfet recevra. Les cases rouges sont des points non saisis.</p><div class="row"><div><label>Période</label><select id="selDet">${opts(UN().map((_,i)=>[i,labels[i]]),dk)}</select></div><div style="align-self:center">${winTag(u)} <span class="tag ${STAT[PS(u)][1]}">${STAT[PS(u)][0]}</span></div></div>`;
+    if(mat){
+      h+=`<div class="wrap"><table><tr><th>N°</th><th class="l">Élève</th>${(C.domaines||[]).map(d=>`<th>${esc(d.n)}</th>`).join('')}</tr>`+ST.map((e,i)=>`<tr><td>${i+1}</td><td class="l">${esc(full(e))}</td>`+(C.domaines||[]).map((_,d)=>{const v=e.mat?.[d+'_'+dk];return `<td class="${v?'':'miss'}">${esc(v||'')}</td>`}).join('')+'</tr>').join('')+'</table></div>';
+    }else{
+      const cours=C.cours||[],mxp=cours.reduce((a,c)=>a+(+c.mp||0)*MULT[dk],0);
+      const rw=ST.map(e=>{const vs=cours.map((_,j)=>nv(e,j,dk)),any=vs.some(has),tot=vs.reduce((a,v)=>a+(Number(v)||0),0);return{e,vs,any,tot,pct:mxp&&any?tot/mxp*100:0,miss:vs.filter(v=>!has(v)).length}});
+      rw.forEach(r=>r.rang=r.any?1+rw.filter(x=>x.any&&x.tot>r.tot+1e-9).length:'');
+      const nMiss=rw.reduce((a,r)=>a+r.miss,0);
+      h+=`<div class="wrap"><table><tr><th>N°</th><th class="l">Élève</th>${cours.map(c=>`<th>${esc(c.n)}<br><span class="small">/${(+c.mp||0)*MULT[dk]}</span></th>`).join('')}<th>Total<br><span class="small">/${mxp}</span></th><th>%</th><th>Place</th></tr>`+
+        rw.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${esc(full(r.e))}${r.e.signale?' <span class="tag bad">⚑</span>':''}</td>`+r.vs.map(v=>`<td class="${has(v)?'':'miss'}">${has(v)?f(Number(v)):''}</td>`).join('')+`<td class="calc">${r.any?f(r.tot):''}</td><td class="calc ${r.any&&r.pct<50?'fail':'pass'}">${r.any?f(r.pct):''}</td><td class="calc">${r.rang}</td></tr>`).join('')+
+        `<tr class="calc"><td></td><td class="l">Moyenne de la classe</td>${cours.map((c,j)=>{const v=rw.map(r=>r.vs[j]).filter(has).map(Number);return `<td>${v.length?f(v.reduce((a,x)=>a+x,0)/v.length):''}</td>`}).join('')}<td></td><td></td><td></td></tr></table></div>
+        <p class="small">${ST.length} élève(s) · ${nMiss?`<b class="fail">${nMiss} point(s) non saisi(s)</b>`:'tous les points sont saisis'}</p>`;
+    }
+    const sd=PS(u),can=(sd==='brouillon'||sd==='rejete')&&hasData(dk)&&!PREVIEW&&wOpen(u);
+    h+=can?`<p style="margin-bottom:0"><button class="btn" data-send="${u}">Transmettre « ${labels[dk]} » au préfet</button></p>`:'';
+    h+='</div>';
+  }
+  if(authOn())h+=`<div class="card" style="border-color:var(--ok)"><span class="tag ok">Autorisation de modification active</span> <span class="small">jusqu'au ${new Date(AU.expireLe.toMillis()).toLocaleString('fr-FR')} — corrigez puis enregistrez ; la direction refermera ensuite la classe.</span></div>`;
+  if(UN().some(vr)){
+    const mine=DM.filter(x=>x.classId==C.id).sort((a,b)=>(b.creeLe?.toMillis?.()||0)-(a.creeLe?.toMillis?.()||0));
+    const pend=mine.some(x=>x.statut==='en_attente');
+    const DS={en_attente:['En attente de la direction','warn'],approuvee:['Approuvée','ok'],refusee:['Refusée','bad']};
+    h+=`<div class="card"><b>Demander une modification</b><p class="small">Pour corriger une période transmise ou validée, expliquez le motif. La direction examine la demande selon la procédure de l'école ; l'administrateur principal peut aussi rouvrir la modification.</p>
+    ${pend?'<p class="small"><span class="tag warn">Une demande est déjà en cours</span></p>':`<div class="row"><div><label>Période concernée</label><select id="demPer"><option value="">Toutes / plusieurs</option>${UN().filter(vr).map(u=>`<option value="${u}">${labels[UN().indexOf(u)]}</option>`).join('')}</select></div></div><textarea id="demMotif" rows="3" style="width:100%" placeholder="Motif de la modification (au moins 10 caractères)"></textarea><p><button class="btn" id="sendDem">Envoyer la demande à la direction</button></p>`}
+    ${mine.length?'<table><tr><th class="l">Motif</th><th>Statut</th><th>Approbations</th></tr>'+mine.map(x=>`<tr><td class="l">${x.periodeLib?'<b>'+esc(x.periodeLib)+'</b> — ':''}${esc(x.motif)}${x.decisionNote?'<br><span class="small">Réponse : '+esc(x.decisionNote)+'</span>':''}</td><td><span class="tag ${(DS[x.statut]||['','warn'])[1]}">${(DS[x.statut]||[x.statut])[0]}</span></td><td>${(x.approbations||[]).length}</td></tr>`).join('')+'</table>':''}</div>`;
+  }
+  el.innerHTML=h;
+};
+R.remarques=()=>{
+  const el=$('s-remarques');
+  let h=`<h2>Remarques de la direction</h2><div class="card"><p class="small">Seuls le préfet, le directeur et le chef d'établissement envoient des remarques. Lisez-les, appliquez-les (inscrire ou supprimer des élèves, compléter la saisie…) puis marquez-les « traitées » avec une réponse.</p></div>`;
+  if(!RM.length)h+='<div class="card">Aucune remarque pour le moment.</div>';
+  const ST2={envoyee:['Nouvelle','bad'],vue:['Vue','warn'],traitee:['Traitée','ok'],cloturee:['Clôturée','ok']};
+  RM.forEach(r=>{
+    const [sl,sc2]=ST2[r.statut]||[r.statut,''],dt=r.creeLe?.toDate?r.creeLe.toDate().toLocaleDateString('fr-FR'):'';
+    h+=`<div class="card" style="${r.statut==='envoyee'?'border-color:#ffb703;background:#fffaf0':''}"><div class="row" style="align-items:center;margin-bottom:6px"><span class="tag">${TYPR[r.type]||esc(r.type)}</span><b>${esc(r.classeNom||'')}</b><span class="tag ${sc2}">${sl}</span><span class="small">${esc(r.creeParNom||'Direction')} · ${dt}${r.periode?' · '+esc(r.periode):''}</span></div>
+    ${r.motif?`<p style="margin:4px 0"><b>Motif :</b> ${esc(r.motif)}</p>`:''}<p style="margin:4px 0;white-space:pre-wrap">${esc(r.texte)}</p>${r.eleves?`<p class="small" style="margin:4px 0"><b>Élèves concernés :</b> ${esc(r.eleves)}</p>`:''}
+    ${r.reponse?`<p class="small" style="margin:6px 0"><b>Votre réponse :</b> ${esc(r.reponse)}</p>`:''}
+    ${(r.statut==='envoyee'||r.statut==='vue')&&!PREVIEW?`<textarea id="rep_${r.id}" rows="2" style="width:100%" placeholder="Votre réponse (facultatif)"></textarea><p style="margin:6px 0 0">${r.statut==='envoyee'?`<button class="btn sec" data-rvu="${r.id}">Marquer comme vue</button> `:''}<button class="btn" data-rtr="${r.id}">Marquer comme traitée</button></p>`:''}</div>`;
+  });
+  el.innerHTML=h;
+};
+R.fiche=()=>{
+  const el=$('s-fiche'),e=ST.find(x=>x.id==selEl);if(!C||!e){el.innerHTML='<div class="card">Aucun élève.</div>';return}
+  const mat=C.niveau==='maternelle';
+  let h=`<div class="card noprint"><div class="row"><div><label>Élève</label><select id="selEleve">${opts(ST.map(x=>[x.id,full(x)]),selEl)}</select></div><button class="btn" onclick="window.print()">Imprimer / PDF</button></div></div>
+  <div class="fiche"><div style="text-align:center"><b>${esc(SCH.nom||'')}</b><br>FICHE INDIVIDUELLE — ${esc(C.nom)} · ${esc(C.annee||'')}</div><p>Nom : <b>${esc(e.nom)}</b> · Post-nom : <b>${esc(e.post)}</b> · Prénom : <b>${esc(e.pre)}</b><br>Sexe : <b>${esc(e.sexe)}</b> · Né(e) à <b>${esc(e.lieu)}</b> le <b>${esc(e.dn)}</b> · N° perm. : <b>${esc(e.perm)}</b> · Redoublant : <b>${e.redoublant?'Oui':'Non'}</b><br>Titulaire : <b>${esc(C.titulaire||U.nom||'')}</b></p>`;
+  if(mat){h+=`<table><tr><th class="l">Domaine</th>${TRIM.map(t=>`<th>${t}</th>`).join('')}</tr>`+(C.domaines||[]).map((d,i)=>`<tr><td class="l">${esc(d.n)}</td>${[0,1,2].map(t=>`<td>${esc(e.mat?.[i+'_'+t]||'')}</td>`).join('')}</tr>`).join('')+'</table>'}
+  else{const {rows,sm,cours}=calc(),r=rows.find(x=>x.e.id==e.id);
+    h+=`<table><tr><th class="l">Branche</th>${COLS.map(c=>`<th>${c}</th>`).join('')}<th>Total</th></tr>`+cours.map((c,j)=>{const ns=COLS.map((_,k)=>nv(e,j,k));return `<tr><td class="l">${esc(c.n)} (${c.mp})</td>${ns.map(v=>`<td>${has(v)?f(v):''}</td>`).join('')}<td><b>${ns.some(has)?f(ns.reduce((a,x)=>a+(+x||0),0)):''}</b></td></tr>`}).join('')+
+    `<tr class="calc"><td class="l">TOTAUX</td>${r.col.map((x,k)=>`<td>${r.any[k]?f(x):''}</td>`).join('')}<td>${f(r.tg)} / ${sm*8}</td></tr></table><p><b>Pourcentage :</b> ${f(r.pct)} % · <b>Place :</b> ${r.rang} / ${rows.length} · <b>Mention :</b> ${mention(r.pct)}</p><p>Application : ${esc(e.app)} · Conduite : ${esc(e.cond)}</p>`;}
+  h+=`<p>Présences : <b>${esc(e.abs?.pres)||'—'}</b> j · Abs. justifiées : <b>${esc(e.abs?.aj)||'—'}</b> · non justifiées : <b>${esc(e.abs?.anj)||'—'}</b> · Retards : <b>${esc(e.abs?.ret)||'—'}</b></p><p>Remarque : ${esc(e.remarque)||'…………………………'}</p>${C.examNat&&e.exam?`<p>Résultat ${esc(C.examNat)} : <b>${esc(e.exam)} %</b></p>`:''}<p>Décision : <b>${esc(e.decision)||'(à valider par le conseil de classe)'}</b></p></div>`;
+  el.innerHTML=h;
+};
+R.sauv=()=>{
+  $('s-sauv').innerHTML=`<h2>Sauvegarde</h2><div class="card"><p class="small">Vos données sont déjà enregistrées en ligne dans Firebase (et en cache hors-ligne). Ces exports servent de copie de sécurité personnelle.</p><div class="row"><button class="btn" id="expJson">Exporter la classe (JSON)</button><div><label>Restaurer une sauvegarde</label><input type="file" id="impJson" accept=".json" ${ro()?'disabled':''}></div><button class="btn sec" id="expCsv">Exporter le classement (CSV)</button></div></div>`;
+};
+function go(k){cur=k;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+k));$('menu').classList.remove('on');render();window.scrollTo(0,0)}
+
+/* ===== Utilitaires ===== */
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+const base=()=>(C.nom||'classe').replace(/\s+/g,'-');
+function csvRank(){
+  if(C.niveau==='maternelle')return toast('Pas de classement en maternelle');
+  const {rows}=calc(),s=[...rows].sort((a,b)=>a.rang-b.rang);
+  const L=[['Place','Nom','Post-nom','Prénom','Sexe',...COLS,'Total','%','Mention'],...s.map(r=>[r.rang,r.e.nom,r.e.post,r.e.pre,r.e.sexe,...r.col.map((x,k)=>r.any[k]?x:''),r.tg,f(r.pct),mention(r.pct)])];
+  dl('classement-'+base()+'.csv','\ufeff'+L.map(l=>l.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv');
+}
+
+/* ===== Événements ===== */
+document.addEventListener('input',ev=>{
+  const t=ev.target,d=t.dataset;if(!C)return;
+  if(d.el){const e=ST.find(x=>x.id==d.el);e[d.k]=t.value;put('students',e.id,d.k,t.value)}
+  else if(d.ob){const e=ST.find(x=>x.id==d.ob);if(d.k.startsWith('abs.')){e.abs={...(e.abs||{}),[d.k.slice(4)]:t.value}}else e[d.k]=t.value;put('students',e.id,d.k,t.value)}
+  else if(d.cn!==undefined){C.cours[d.cn].n=t.value;put('classes',C.id,'cours',C.cours)}
+  else if(d.ce!==undefined){C.cours[d.ce].ens=t.value;put('classes',C.id,'cours',C.cours)}
+  else if(d.dn!==undefined){C.domaines[d.dn].n=t.value;put('classes',C.id,'domaines',C.domaines)}
+  else if(d.cm!==undefined){C.cours[d.cm].mp=Math.max(1,Number(t.value)||1);put('classes',C.id,'cours',C.cours)}
+  else if(d.e){
+    const e=ST.find(x=>x.id==d.e),mx=C.cours[sc].mp*MULT[sk];let v=t.value===''?null:parseFloat(t.value);
+    if(v!==null){if(isNaN(v))v=null;else{if(v>mx){v=mx;t.value=mx}if(v<0){v=0;t.value=0}}}
+    e.notes={...(e.notes||{})};if(v===null)delete e.notes[K(sc,sk)];else e.notes[K(sc,sk)]=v;
+    put('students',e.id,'notes.'+K(sc,sk),v);
+    const p=document.querySelector(`[data-p="${d.e}"]`);if(p)p.textContent=v===null?'':f(v/mx*100);
+  }
+});
+document.addEventListener('change',async ev=>{
+  const t=ev.target,d=t.dataset;
+  if(t.id==='selClasse'){selCid=t.value;C=CL.find(c=>c.id==selCid);sc=0;watchClass();render()}
+  else if(t.id==='selCours'){sc=+t.value;R.saisie()}
+  else if(t.id==='selCol'){sk=+t.value;R.saisie()}
+  else if(t.id==='selDet'){detU=+t.value;R.resultats()}
+  else if(t.id==='selTri'){st=+t.value;R.saisie()}
+  else if(t.id==='selEleve'){selEl=t.value;R.fiche()}
+  else if(t.id==='pDate'){pdate=t.value||today();R.presences()}
+  else if(d.els){put('students',d.els,d.k,t.value)}
+  else if(d.elc){put('students',d.elc,'redoublant',t.checked)}
+  else if(d.m){const k=d.d+'_'+st;const e=ST.find(x=>x.id==d.m);e.mat={...(e.mat||{}),[k]:t.value};put('students',e.id,'mat.'+k,t.value||null)}
+  else if(d.obs){put('students',d.obs,'decision',t.value)}
+  else if(d.pr){PR[pdate]={...(PR[pdate]||{}),[d.pr]:t.value};putPres(d.pr,t.value)}
+  else if(t.id==='impJson'){
+    const fl=t.files[0];if(!fl)return;
+    try{
+      const o=JSON.parse(await fl.text());if(!o.eleves)throw 0;
+      if(!confirm('Restaurer '+o.eleves.length+' élève(s) dans cette classe ?'))return;
+      const b=writeBatch(db);
+      o.eleves.forEach(e=>{const {id,...rest}=e;b.set(doc(db,'students',id),{...rest,classId:C.id,schoolId:C.schoolId||U.schoolId||''},{merge:true})});
+      await b.commit();toast('Sauvegarde restaurée');
+    }catch(e){toast('Fichier non valide')}
+  }
+});
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('button,a,[data-pick]')||ev.target,d=t.dataset||{};
+  if(t.id==='saveBtn'){saveAll();return}
+  if(t.id==='pwSaveBtn'){pwSave();return}
+  if(d.pwclose){pwClose();return}
+  if(d.pwmail){ev.preventDefault();pwMail();return}
+  if(d.pw){$('menu').classList.remove('on');pwOpen();return}
+  if(t.id==='kebab'){$('menu').classList.toggle('on');return}
+  if(!t.closest?.('#menu')&&!t.closest?.('#kebab'))$('menu').classList.remove('on');
+  if(d.go)return go(d.go);
+  if(d.out){if(nPending()&&!confirm('Des modifications ne sont pas enregistrées et seront perdues. Se déconnecter quand même ?'))return;Object.keys(queue).forEach(k=>delete queue[k]);pwClose();await signOut(auth);return}
+  if(!C)return;
+  if(d.pick){selCid=d.pick;C=CL.find(c=>c.id==selCid);watchClass();render()}
+  else if(d.fiche){selEl=d.fiche;go('fiche')}
+  else if(d.del){if(confirm('Supprimer cet élève et ses points ?'))deleteDoc(doc(db,'students',d.del)).catch(e=>toast('Échec : '+e.message))}
+  else if(d.rvu){updateDoc(doc(db,'remarquesClasses',d.rvu),{statut:'vue',vuLe:serverTimestamp()}).catch(e=>toast('Échec : '+e.message))}
+  else if(d.rtr){const r=($('rep_'+d.rtr)?.value||'').trim();updateDoc(doc(db,'remarquesClasses',d.rtr),{statut:'traitee',traiteLe:serverTimestamp(),reponse:r,reponseLe:serverTimestamp()}).then(()=>toast('Remarque traitée')).catch(e=>toast('Échec : '+e.message))}
+  else if(d.send!==undefined&&d.send!==''){
+    const u=d.send,i=UN().indexOf(u),lab=(C.niveau==='maternelle'?TRIM:COLS)[i];
+    if(nPending()){await saveAll();if(nPending())return toast('Enregistrez d\'abord vos modifications.')}
+    if(confirm('Transmettre « '+lab+' » au préfet ?\nAprès transmission, les points de cette période sont VERROUILLÉS : plus aucune modification.'))
+      updateDoc(doc(db,'classes',C.id),{['periodes.'+u]:{statut:'transmis',note:'',date:serverTimestamp(),par:U.uid}}).then(()=>toast('✓ '+lab+' transmise')).catch(e=>toast('Échec : '+e.message))}
+  else if(d.cd!==undefined){if(confirm('Supprimer cette branche et ses points ?')){const j=+d.cd,b=writeBatch(db);
+    const cours=C.cours.filter((_,i)=>i!==j);b.update(doc(db,'classes',C.id),{cours});
+    ST.forEach(e=>{const n={};Object.entries(e.notes||{}).forEach(([key,v])=>{const [a,k]=key.split('_').map(Number);if(a<j)n[key]=v;else if(a>j)n[K(a-1,k)]=v});b.update(doc(db,'students',e.id),{notes:n})});
+    sc=0;await b.commit().catch(e=>toast('Échec : '+e.message))}}
+  else if(d.dd!==undefined){if(confirm('Supprimer ce domaine ?')){const i=+d.dd,b=writeBatch(db);
+    b.update(doc(db,'classes',C.id),{domaines:C.domaines.filter((_,x)=>x!==i)});
+    ST.forEach(e=>{const m={};Object.entries(e.mat||{}).forEach(([key,v])=>{const [a,k]=key.split('_').map(Number);if(a<i)m[key]=v;else if(a>i)m[(a-1)+'_'+k]=v});b.update(doc(db,'students',e.id),{mat:m})});
+    await b.commit().catch(e=>toast('Échec : '+e.message))}}
+  else if(t.id==='presetBtn'){if(COURS_PRESET[C.niveau])updateDoc(doc(db,'classes',C.id),{cours:COURS_PRESET[C.niveau].map(([n,mp])=>({n,mp,ens:U.nom||''}))}).catch(e=>toast('Échec : '+e.message))}
+  else if(t.id==='addCours'){if((C.cours||[]).length>=30)return toast('Maximum 30 branches.');updateDoc(doc(db,'classes',C.id),{cours:[...(C.cours||[]),{n:'Nouvelle branche',mp:10,ens:U.nom||''}]})}
+  else if(t.id==='addDom'){if((C.domaines||[]).length>=20)return toast('Maximum 20 domaines.');updateDoc(doc(db,'classes',C.id),{domaines:[...(C.domaines||[]),{n:'Nouveau domaine'}]})}
+  else if(t.id==='addEleve')addDoc(collection(db,'students'),{classId:C.id,schoolId:C.schoolId||U.schoolId||'',nom:'',post:'',pre:'',sexe:'M',lieu:'',dn:'',perm:'',redoublant:false,notes:{},mat:{},abs:{pres:'',aj:'',anj:'',ret:''},app:'',cond:'',remarque:'',decision:'',exam:''}).catch(e=>toast('Échec : '+e.message))
+  else if(t.id==='lockBtn'){const k=C.niveau==='maternelle'?st:sk,l=[...(C.locked||Array(6).fill(false))];l[k]=!l[k];updateDoc(doc(db,'classes',C.id),{locked:l})}
+  else if(t.id==='allP'){const m={};ST.forEach(e=>m[e.id]='P');PR[pdate]=m;await setDoc(doc(db,'presences',C.id+'_'+pdate),{classId:C.id,schoolId:C.schoolId||U.schoolId||'',date:pdate,m},{merge:true});R.presences();toast('✓ Enregistré')}
+  else if(t.id==='fromPres'){
+    const b=writeBatch(db),days=Object.entries(PR);
+    ST.forEach(e=>{const c={P:0,R:0,AJ:0,ANJ:0};days.forEach(([,m])=>{if(c[m[e.id]]!==undefined)c[m[e.id]]++});
+      b.update(doc(db,'students',e.id),{'abs.pres':String(c.P+c.R),'abs.aj':String(c.AJ),'abs.anj':String(c.ANJ),'abs.ret':String(c.R)})});
+    await b.commit().then(()=>toast('Absences calculées sur '+days.length+' jour(s)')).catch(e=>toast('Échec : '+e.message))}
+  else if(t.id==='sendDem'){const m=($('demMotif').value||'').trim();if(m.length<10)return toast('Expliquez le motif (au moins 10 caractères).');
+    addDoc(collection(db,'demandesModification'),{schoolId:C.schoolId||U.schoolId||'',classId:C.id,classeNom:C.nom||'',motif:m,periode:($('demPer')?.value||''),periodeLib:($('demPer')?.value?(C.niveau==='maternelle'?TRIM:COLS)[UN().indexOf($('demPer').value)]:''),demandeParUid:U.uid,demandeParNom:U.nom||'',statut:'en_attente',approbations:[],creeLe:serverTimestamp()}).then(()=>toast('Demande envoyée à la direction')).catch(e=>toast('Échec : '+e.message))}
+  else if(t.id==='expJson'){dl('sauvegarde-'+base()+'.json',JSON.stringify({classe:{id:C.id,nom:C.nom,cours:C.cours,domaines:C.domaines},eleves:ST,presences:PR,date:new Date().toISOString()},null,1),'application/json')}
+  else if(t.id==='expCsv')csvRank();
+});
+</script>
+</body>
+</html>

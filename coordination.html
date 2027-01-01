@@ -1,0 +1,60 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coordination</title>
+<link rel="manifest" href="ecole.webmanifest"><meta name="theme-color" content="#087443">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f5;color:#14231b}main{max-width:520px;margin:auto;padding:16px}h1{color:#087443;font-size:1.4rem}
+input,select,button{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;box-sizing:border-box}input,select{width:100%;margin-top:8px}button{background:#087443;color:#fff;margin-top:8px}
+section{background:#fff;border:1px solid #d5e2da;border-radius:12px;padding:12px;margin-top:12px}.h{display:none}</style></head><body><main>
+<a href="app-ecole.html">← Accueil</a><h1>Coordination</h1>
+<section id="login"><input id="em" type="email" placeholder="E-mail"><input id="pw" type="password" placeholder="Mot de passe"><button id="go">Se connecter</button></section>
+<div id="liste"></div><p id="msg"></p></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,collection,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAGo_c7uWJIpWCcdwURby0xNiEHAf4pxoY",authDomain:"ripservice-ad8be.firebaseapp.com",projectId:"ripservice-ad8be",storageBucket:"ripservice-ad8be.firebasestorage.app",messagingSenderId:"574515535232",appId:"1:574515535232:web:59a7179dc9333ecb94b565"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),second=getAuth(initializeApp(firebaseConfig,"creation"));
+const $=i=>document.getElementById(i),say=t=>$("msg").textContent=t,el=(p,t,x="")=>{const n=document.createElement(t);n.textContent=x;p.appendChild(n);return n};
+const DIR=["prefet","directeur","chef","chef_etablissement"];let moi;
+const dire=e=>say("Échec : "+(e.code||e.message));
+$("go").onclick=()=>signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value).catch(dire);
+onAuthStateChanged(auth,async u=>{
+  if(!u)return;
+  try{
+    const d=(await getDoc(doc(db,"users",u.uid))).data();
+    if(!d||d.role!=="coordination"||!d.coordinationId||d.actif===false){say("Ce compte n’est pas un compte de coordination.");return signOut(auth)}
+    moi={uid:u.uid,...d};$("login").className="h";await charger();
+  }catch(e){dire(e)}
+});
+async function charger(){
+  say("Chargement…");const L=$("liste");L.textContent="";
+  el(L,"button","Se déconnecter").onclick=()=>signOut(auth).then(()=>location.reload());
+  const ecoles=await getDocs(query(collection(db,"schools"),where("coordinationId","==",moi.coordinationId)));
+  for(const s of ecoles.docs){
+    const S=el(L,"section");el(S,"h3",s.data().nom||s.id);
+    const q=n=>getDocs(query(collection(db,n),where("schoolId","==",s.id)));
+    const [users,classes]=await Promise.all([q("users"),q("classes")]);
+    const tous=users.docs.map(x=>({id:x.id,...x.data()}));
+    el(S,"div",tous.filter(x=>x.role==="titulaire").length+" enseignant(s) · "+classes.size+" classe(s)");
+    el(S,"h4","Préfets et directeurs");
+    tous.filter(x=>DIR.includes(x.role)).forEach(x=>{
+      const r=el(S,"div",(x.nom||x.id)+" ("+x.role+")"+(x.actif===false?" · désactivé":"")+" ");
+      el(r,"button",x.actif===false?"Réactiver":"Désactiver").onclick=()=>confirm("Confirmer pour "+(x.nom||x.id)+" ?")&&updateDoc(doc(db,"users",x.id),{actif:x.actif===false}).then(charger).catch(dire);
+    });
+    const det=el(S,"details");el(det,"summary","Ajouter un préfet ou un directeur");
+    const champ=(ph,type)=>{const i=el(det,"input");i.placeholder=ph;i.type=type;return i};
+    const nom=champ("Nom complet","text"),mail=champ("E-mail","email"),mdp=champ("Mot de passe provisoire (8 caractères)","password"),role=el(det,"select");
+    [["prefet","Préfet"],["directeur","Directeur"]].forEach(([v,t])=>el(role,"option",t).value=v);
+    el(det,"button","Créer le compte").onclick=async()=>{
+      if(!nom.value.trim()||mdp.value.length<8)return say("Indiquez le nom et un mot de passe d’au moins 8 caractères.");
+      try{
+        const c=await createUserWithEmailAndPassword(second,mail.value.trim(),mdp.value);
+        await setDoc(doc(db,"users",c.user.uid),{nom:nom.value.trim(),email:mail.value.trim(),role:role.value,schoolId:s.id,actif:true,createdBy:moi.uid});
+        await signOut(second);await charger();say("Compte créé.");
+      }catch(e){dire(e)}
+    };
+    el(S,"h4","Classes");
+    classes.forEach(c=>{const k=c.data(),p=Object.values(k.periodes||{});
+      el(S,"div",(k.nom||c.id)+" : "+p.filter(x=>x.statut==="valide").length+" période(s) validée(s), "+Object.values(k.proclame||{}).filter(x=>x&&x.fait).length+" proclamation(s)")});
+  }
+  say(ecoles.empty?"Aucune école n’est rattachée à votre coordination.":"");
+}
+</script></body></html>
