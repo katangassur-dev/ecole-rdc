@@ -416,11 +416,7 @@ function recap(){
   var n=D.enfants.length,h='';
   D.services.forEach(function(id){var s=svc(id);h+='<div class="l"><span>'+esc(s.nom)+'</span><span>'+money(prix(id)*n*D.mois)+'</span></div>'});
   if(!D.services.length)h='<div class="l">Aucun service choisi</div>';
-  return h+'<div class="l" style="margin-top:4px"><span>'+n+' enfant(s) · '+D.mois+' mois</span><span></span></div><div class="t"><span>Total à payer</span><strong>'+money(total(D))+'</strong></div>';
-}
-function submit1(){
-  var e=[];
-  if(!D.school)e.push('Choisissez l\'école de votre enfant.');
+  return h+'<div class="l" style="margin-top:4px"><span>'+n+' enfant(s) · '+D.mois+' mois</span><span></span></div><div class="t"><span>Total à payer</span><strong>'+
   if(D.school){if(!D.ad.province.trim())e.push("Indiquez la province de l'école.");if(!D.ad.ville.trim())e.push("Indiquez la ville de l'école.");if(!D.ad.commune.trim())e.push("Indiquez la commune de l'école.");if(D.ad.adresse.trim().length<3)e.push("Indiquez l'adresse de l'école (avenue, numéro, quartier).")}
   if(D.parent.trim().length<3)e.push('Indiquez votre nom complet.');
   if(!validPhone(D.phone))e.push('Indiquez un numéro WhatsApp valide (ex. +243 81 234 56 78).');
@@ -438,9 +434,7 @@ function submit1(){
   all.unshift(ab);saveAll(all);
   UI.cur=ab.id;UI.errors=[];UI.view='load';render();window.scrollTo(0,0);
   fbSave(ab,true).then(function(){location.replace('parent.html')}).catch(function(){
-    UI.view=null;UI.step=1;UI.errors=["L'enregistrement n'a pas abouti. Vérifiez votre connexion et réessayez."];render();window.scrollTo(0,0);
-  });
-}
+    UI.view=null;UI.step=1;UI.errors=["L'enregistre
 
 function cur(){return loadAll().filter(function(a){return a.id===UI.cur})[0]}
 
@@ -457,7 +451,7 @@ function v3(){
   var ab=cur();if(!ab||ab.statut!=='actif'){UI.step=1;return v1()}
   return steps()+'<div><h1>Merci, '+esc(ab.parent.split(' ')[0])+' !</h1></div>'+recu(ab)+
    '<div class="note">Vous recevrez les informations de l\'école par lien WhatsApp sur le numéro '+esc(ab.phone)+'.</div>'+
-   '<button class="btn" type="button" onclick="window.print()">Imprimer le reçu</button>'+
+   '<bclass w.print()">Imprimer le reçu</button>'+
    '<button class="btn" type="button" data-act="new">Abonner un autre parent</button>';
 }
 
