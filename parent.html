@@ -1,7 +1,15 @@
 <!doctype html><html lang="fr"><head><link rel="manifest" href="parent.webmanifest"><script src="installer.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mes enfants</title>
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f5;color:#14231b}main{max-width:500px;margin:auto;padding:16px}h1{color:#087443}section{background:#fff;border:1px solid #d5e2da;border-radius:12px;padding:12px;margin-top:12px}
-button,a.b{display:inline-block;font:inherit;background:#087443;color:#fff;border:0;border-radius:8px;padding:11px 14px;margin-top:8px;text-decoration:none}small{color:#52665a}p{white-space:pre-wrap}[hidden]{display:none!important}input{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin-top:10px;text-align:center}</style></head><body><main>
-<img src="logo-ecole.png" alt="Katanga Assurance" style="display:block;width:130px;margin:10px auto"><h1 style="text-align:center">École Parents</h1><button id="go" style="width:100%">Continuer avec Google</button><div id="vue"></div><p id="msg"></p></main>
+button,a.b{display:inline-block;font:inherit;background:#087443;color:#fff;border:0;border-radius:8px;padding:11px 14px;margin-top:8px;text-decoration:none}small{color:#52665a}p{white-space:pre-wrap}[hidden]{display:none!important}input{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin-top:10px;text-align:center}.hero{background:linear-gradient(160deg,#064e2d,#0b8a50);color:#fff;text-align:center;border-radius:20px;padding:28px 18px}
+.hero img{width:96px;height:96px;border-radius:50%;background:#fff}.hero h2{font-size:1.65rem;line-height:1.2;margin:16px 0 8px}.hero p{margin:0;opacity:.92}
+.tag{display:inline-block;margin-top:16px;background:#ffd54a;color:#3b2a00;border-radius:99px;padding:8px 14px;font-weight:700}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.grille div{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px #0000000f;font-size:.9rem;color:#52665a}
+.grille b{display:block;color:#14231b;font-size:1rem;margin:6px 0 2px}.grille i{font-style:normal;font-size:1.6rem}
+li{margin:8px 0}.cta{display:block;position:sticky;bottom:12px;text-align:center;font-weight:700;font-size:1.05rem;padding:16px;border-radius:14px;margin-top:16px;box-shadow:0 6px 18px #08744355}
+.lien{display:block;margin:10px auto;background:none;color:#52665a;text-decoration:underline}
+.barre{display:flex;justify-content:space-between;align-items:center;background:#064e2d;color:#fff;border-radius:14px;padding:10px 14px}.barre button{margin:0;background:#fff;color:#064e2d;padding:8px 12px}
+</style></head><body><main>
+<header id="tete"><img src="logo-ecole.png" alt="Katanga Assurance" style="display:block;width:130px;margin:10px auto"><h1 style="text-align:center">École Parents</h1></header><button id="go" style="width:100%">Continuer avec Google</button><div id="vue"></div><p id="msg"></p></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -13,12 +21,14 @@ const PAYER="https://katanga-assurance.web.app/paiements.html?type=abonnement_pa
 const dire=e=>$("msg").textContent="Échec : "+(e.code||e.message);
 const temps=v=>v&&v.toDate?v.toDate():new Date(v||0);
 const fin=v=>{const d=temps(v);if(typeof v==="string"&&v.length===10)d.setHours(23,59,59);return d};
-$("go").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(dire);
-onAuthStateChanged(auth,u=>{const ok=u&&!u.isAnonymous;$("go").hidden=!!ok;$("vue").textContent="";if(ok)verrou(u).catch(dire)});
+$("go").onclick=()=>(sessionStorage.setItem("viaGoogle","1"),signInWithPopup)(auth,new GoogleAuthProvider()).catch(dire);
+onAuthStateChanged(auth,u=>{const ok=u&&!u.isAnonymous;if(!ok)$("tete").hidden=false;$("go").hidden=!!ok;$("vue").textContent="";if(ok)verrou(u).catch(dire)});
 async function verrou(u){
   const V=$("vue"),cle="code_"+u.uid;
   const empreinte=async c=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(u.uid+c)))].join();
   const connu=localStorage.getItem(cle);
+  if(connu&&sessionStorage.getItem("viaGoogle"))sessionStorage.setItem(cle,"ouvert");
+  sessionStorage.removeItem("viaGoogle");
   if(connu&&sessionStorage.getItem(cle)){V.textContent="";return charger(u)}
   el(V,"p",u.email);el(V,"p",connu?"Entrez votre code secret.":"Choisissez un code secret à 4 chiffres pour protéger l’application sur ce téléphone.");
   const i=el(V,"input");i.type="password";i.inputMode="numeric";i.maxLength=4;
@@ -30,6 +40,15 @@ async function verrou(u){
   };
   el(V,"button","Code oublié").onclick=()=>{localStorage.removeItem(cle);sessionStorage.removeItem(cle);signOut(auth)};
 }
+function quitter(u){sessionStorage.removeItem("code_"+u.uid);signOut(auth)}
+function accueil(u){
+  const V=$("vue"),cartes=[["📊","Les points","Les résultats publiés par l’école"],["📝","Les devoirs","Devoirs, remarques et rapports"],["📅","Les réunions","Les annonces aux parents"],["👨‍👩‍👧","Vos enfants","Tous réunis au même endroit"]];
+  V.innerHTML=`<div class="hero"><img src="logo-ecole.png" alt="Katanga Assurance"><h2>L’école de votre enfant, dans votre poche</h2><p>Restez informé sans vous déplacer.</p><span class="tag">🎁 Premier mois gratuit</span></div>
+  <div class="grille">${cartes.map(c=>`<div><i>${c[0]}</i><b>${c[1]}</b>${c[2]}</div>`).join("")}</div>
+  <section><b>Commencez en 3 étapes</b><ol><li>Choisissez l’école de votre enfant</li><li>Inscrivez votre enfant gratuitement</li><li>Suivez-le depuis votre tableau de bord</li></ol><small>Après le mois gratuit, vous choisissez de vous abonner ou non.</small></section>
+  <a class="b cta" href="abonnement-parent.html">Inscrire mon enfant gratuitement</a>`;
+  const d=el(V,"button","Se déconnecter");d.className="lien";d.onclick=()=>quitter(u);
+}
 async function essai(u,id){
   const f=new Date();f.setDate(f.getDate()+30);
   const b=writeBatch(db);
@@ -38,10 +57,14 @@ async function essai(u,id){
   await b.commit();
 }
 async function charger(u){
-  const V=$("vue");el(V,"div",u.email);
-  el(V,"button","Actualiser").onclick=()=>{V.textContent="";charger(u).catch(dire)};
-  el(V,"button","Se déconnecter").onclick=()=>{sessionStorage.removeItem("code_"+u.uid);signOut(auth)};
+  const V=$("vue");$("tete").hidden=true;
   const q=await getDocs(query(collection(db,"abonnementsParents"),where("parentUid","==",u.uid)));
+  V.textContent="";
+  if(!q.empty){
+    const T=el(V,"div");T.className="barre";el(T,"b","Mon tableau de bord");
+    el(T,"button","Déconnexion").onclick=()=>quitter(u);
+    el(V,"small",u.email+" ");el(V,"button","Actualiser").onclick=()=>charger(u).catch(dire);
+  }
   let libre=!(await getDoc(doc(db,"essaisParents",u.uid))).exists();
   for(const a of q.docs){
     let d=a.data();
@@ -73,11 +96,7 @@ async function charger(u){
       if(b.empty)el(S,"div","Aucun point publié.");
     }catch(e){el(S,"p","Lecture impossible : "+(e.code||e.message))}
   }
-  if(q.empty){const B=el(V,"section");el(B,"h2","Bienvenue !");
-    el(B,"p","Suivez la scolarité de votre enfant depuis votre téléphone :");
-    ["📊 Les points publiés par l’école","📝 Les devoirs, remarques et rapports","📅 Les réunions des parents","👨‍👩‍👧 Tous vos enfants au même endroit"].forEach(t=>el(B,"p",t));
-    el(B,"h3","🎁 Le premier mois est gratuit");el(B,"p","Inscrivez votre enfant pour en profiter. Vous ne payez qu’après ce mois, pour continuer.");}
-  if(q.empty)return location.replace("abonnement-parent.html");
+  if(q.empty)return accueil(u);
   const n=el(V,"a",q.empty?"Inscrire mon enfant":"Ajouter un enfant ou une école");n.className="b";n.href="abonnement-parent.html";
 }
 </script></body></html>
