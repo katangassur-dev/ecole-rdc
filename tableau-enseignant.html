@@ -913,17 +913,17 @@ document.addEventListener('click',async ev=>{
     if(nPending()){await saveAll();if(nPending())return toast('Enregistrez d\'abord vos modifications.')}
     if(confirm('Transmettre « '+lab+' » au préfet ?\nAprès transmission, les points de cette période sont VERROUILLÉS : plus aucune modification.'))
       updateDoc(doc(db,'classes',C.id),{['periodes.'+u]:{statut:'transmis',note:'',date:serverTimestamp(),par:U.uid}}).then(()=>toast('✓ '+lab+' transmise')).catch(e=>toast('Échec : '+e.message))}
-  else if(d.cd!==undefined){if(confirm('Supprimer cette branche et ses points ?')){const j=+d.cd,b=writeBatch(db);
+  else if(d.cd!==undefined){if(confirm('Supprimer cette branche et ses points ?')){const j=+d.cd,b=writeBatch(db);delete queue['classes|'+C.id+'|cours'];updSaveUI();
     const cours=C.cours.filter((_,i)=>i!==j);b.update(doc(db,'classes',C.id),{cours});
     ST.forEach(e=>{const n={};Object.entries(e.notes||{}).forEach(([key,v])=>{const [a,k]=key.split('_').map(Number);if(a<j)n[key]=v;else if(a>j)n[K(a-1,k)]=v});b.update(doc(db,'students',e.id),{notes:n})});
     sc=0;await b.commit().catch(e=>toast('Échec : '+e.message))}}
-  else if(d.dd!==undefined){if(confirm('Supprimer ce domaine ?')){const i=+d.dd,b=writeBatch(db);
+  else if(d.dd!==undefined){if(confirm('Supprimer ce domaine ?')){const i=+d.dd,b=writeBatch(db);delete queue['classes|'+C.id+'|domaines'];updSaveUI();
     b.update(doc(db,'classes',C.id),{domaines:C.domaines.filter((_,x)=>x!==i)});
     ST.forEach(e=>{const m={};Object.entries(e.mat||{}).forEach(([key,v])=>{const [a,k]=key.split('_').map(Number);if(a<i)m[key]=v;else if(a>i)m[(a-1)+'_'+k]=v});b.update(doc(db,'students',e.id),{mat:m})});
     await b.commit().catch(e=>toast('Échec : '+e.message))}}
   else if(t.id==='presetBtn'){if(COURS_PRESET[C.niveau])updateDoc(doc(db,'classes',C.id),{cours:COURS_PRESET[C.niveau].map(([n,mp])=>({n,mp,ens:U.nom||''}))}).catch(e=>toast('Échec : '+e.message))}
-  else if(t.id==='addCours'){if((C.cours||[]).length>=30)return toast('Maximum 30 branches.');updateDoc(doc(db,'classes',C.id),{cours:[...(C.cours||[]),{n:'Nouvelle branche',mp:10,ens:U.nom||''}]})}
-  else if(t.id==='addDom'){if((C.domaines||[]).length>=20)return toast('Maximum 20 domaines.');updateDoc(doc(db,'classes',C.id),{domaines:[...(C.domaines||[]),{n:'Nouveau domaine'}]})}
+  else if(t.id==='addCours'){delete queue['classes|'+C.id+'|cours']; /* la liste envoyée contient déjà les saisies en attente */updSaveUI();if((C.cours||[]).length>=30)return toast('Maximum 30 branches.');updateDoc(doc(db,'classes',C.id),{cours:[...(C.cours||[]),{n:'Nouvelle branche',mp:10,ens:U.nom||''}]})}
+  else if(t.id==='addDom'){delete queue['classes|'+C.id+'|domaines']; /* la liste envoyée contient déjà les saisies en attente */updSaveUI();if((C.domaines||[]).length>=20)return toast('Maximum 20 domaines.');updateDoc(doc(db,'classes',C.id),{domaines:[...(C.domaines||[]),{n:'Nouveau domaine'}]})}
   else if(t.id==='addEleve'&&ST.length>=100)toast('Maximum 100 élèves par classe.');
   else if(t.id==='addEleve')addDoc(collection(db,'students'),{classId:C.id,schoolId:C.schoolId||U.schoolId||'',nom:'',post:'',pre:'',sexe:'M',lieu:'',dn:'',perm:'',redoublant:false,notes:{},mat:{},abs:{pres:'',aj:'',anj:'',ret:''},app:'',cond:'',remarque:'',decision:'',exam:''}).catch(e=>toast('Échec : '+e.message))
   else if(t.id==='lockBtn'){const k=C.niveau==='maternelle'?st:sk,l=[...(C.locked||Array(6).fill(false))];l[k]=!l[k];updateDoc(doc(db,'classes',C.id),{locked:l})}
