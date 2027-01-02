@@ -697,7 +697,7 @@ R.accueil=()=>{
 };
 R.eleves=()=>{
   const el=$('s-eleves');if(!C){el.innerHTML=noClass();return}
-  const d=ro(),dl=anyLock();
+  const d=PREVIEW,dl=anyLock(); /* un élève peut arriver à tout moment */
   let h=`<h2>Élèves — ${esc(C.nom)} (${ST.length})</h2>${ST.some(e=>e.signale)?'<p><span class="tag bad">⚑ Des élèves ont été signalés par la direction : vérifiez-les ou supprimez-les.</span></p>':''}<div class="card"><div class="row"><button class="btn" id="addEleve" ${d?'disabled':''}>+ Ajouter un élève</button></div><div class="wrap"><table><tr><th>N°</th><th class="l">Nom</th><th class="l">Post-nom</th><th class="l">Prénom</th><th>Sexe</th><th class="l">Lieu naiss.</th><th>Date naiss.</th><th>N° perm.</th><th>Red.</th><th></th></tr>`;
   ST.forEach((e,i)=>{const inp=(k,w)=>`<td><input data-el="${e.id}" data-k="${k}" value="${esc(e[k])}" style="width:${w}px" ${d?'disabled':''}></td>`;
     h+=`<tr><td>${i+1}</td>${inp('nom',110)}${inp('post',110)}${inp('pre',110)}<td><select data-els="${e.id}" data-k="sexe" ${d?'disabled':''}>${opts(['M','F'],e.sexe)}</select></td>${inp('lieu',100)}${inp('dn',90)}${inp('perm',100)}<td><input type="checkbox" data-elc="${e.id}" ${e.redoublant?'checked':''} ${d?'disabled':''}></td><td style="white-space:nowrap"><button class="btn sec" data-fiche="${e.id}">Fiche</button> <button class="btn sec" data-del="${e.id}" ${d||(dl&&!e.signale)?'disabled':''}>✕</button>${e.signale?' <span class="tag bad" title="'+esc(e.signaleMotif||'')+'">⚑ Signalé</span>':''}</td></tr>`});
@@ -705,7 +705,7 @@ R.eleves=()=>{
 };
 R.cours=()=>{
   const el=$('s-cours');if(!C){el.innerHTML=noClass();return}
-  const d=roC();
+  const d=PREVIEW; /* les branches restent modifiables : le programme officiel peut changer */
   if(C.niveau==='maternelle'){
     let h='<h2>Domaines de développement</h2><div class="card"><p class="small">Appréciations A, EA, NA par trimestre, sans total ni classement.</p><table>';
     (C.domaines||[]).forEach((x,i)=>h+=`<tr><td class="l"><input data-dn="${i}" value="${esc(x.n)}" style="width:340px" ${d?'disabled':''}></td><td><button class="btn sec" data-dd="${i}" ${d?'disabled':''}>✕</button></td></tr>`);
