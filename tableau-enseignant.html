@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr">
-<head><link rel="manifest" href="enseignant.webmanifest"><script src="installer.js" defer></script><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com https://*.firebaseapp.com; media-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script><meta name="rip-page" content="app"><meta name="rip-fbv" content="10.12.2"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#087443"><meta name="format-detection" content="telephone=no"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="École RDC"><meta property="og:title" content="Espace enseignant — École RDC"><meta property="og:description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta property="og:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="École RDC : Espace enseignant — École RDC"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Espace enseignant — École RDC"><meta name="twitter:description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta name="twitter:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><script src="config-publication.js"></script><script>/* ===== GARDE PUBLICATION : nettoyage entrée/sortie, anti-spam, validation, images/liens, consentement, mesure d'audience ===== */
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com https://*.firebaseapp.com; media-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script><meta name="rip-page" content="app"><meta name="rip-fbv" content="10.12.2"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#087443"><meta name="format-detection" content="telephone=no"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="École RDC"><meta property="og:title" content="Espace enseignant — École RDC"><meta property="og:description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta property="og:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="École RDC : Espace enseignant — École RDC"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Espace enseignant — École RDC"><meta name="twitter:description" content="Tableau de bord de l’enseignant : classes, cotes, présences et bulletins."><meta name="twitter:image" content="https://www.VOTRE-DOMAINE.com/og-image.jpg"><script src="config-publication.js"></script><script>/* ===== GARDE PUBLICATION : nettoyage entrée/sortie, anti-spam, validation, images/liens, consentement, mesure d'audience ===== */
 (function(){
   if(window.__net)return;
   var CFG=window.__cfg||{};
@@ -197,7 +197,85 @@ input.n{width:70px;text-align:center}
 .fiche table th,.fiche table td{border-color:#222;font-size:12px}
 @media print{header,#menu,.noprint,section:not(#s-fiche){display:none!important}body{background:#fff}#s-fiche{display:block!important}}
 </style>
-<style>/* mobile, accessibilité, performance */img,video{max-width:100%;height:auto}html{-webkit-text-size-adjust:100%}body{overflow-wrap:anywhere}input,textarea,select{font-size:16px;max-width:100%}button,.btn,[role=button],input[type=submit]{min-height:44px}:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}table{max-width:100%}@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style></head>
+<style>/* mobile, accessibilité, performance */img,video{max-width:100%;height:auto}html{-webkit-text-size-adjust:100%}body{overflow-wrap:anywhere}input,textarea,select{font-size:16px;max-width:100%}button,.btn,[role=button],input[type=submit]{min-height:44px}:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}table{max-width:100%}@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style><style>/* mise en ordre sur téléphone */
+body{overflow-wrap:break-word}
+table,th,td{overflow-wrap:normal;word-break:normal;hyphens:manual}
+.defile{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.defile>table{max-width:none;width:100%}
+th,td{vertical-align:middle}
+td input:not([type]),td input[type=text]{min-width:120px}
+td input[type=date]{min-width:140px}
+td input.n,td input[type=number]{min-width:64px}
+td select{min-width:80px}
+.stat,.calc,input{font-variant-numeric:tabular-nums}
+.installer{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;background:#087443;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px #0004;font:14px system-ui,sans-serif}
+.installer span{flex:1}
+.installer button{width:auto;margin:0;flex:none;border:0;border-radius:8px;background:#fff;color:#087443;font-weight:700;padding:8px 14px;cursor:pointer;min-height:40px}
+.installer button.fermer{background:transparent;color:#fff;padding:8px}
+body:has(.installer){padding-bottom:80px}
+@media screen and (max-width:700px){
+  main{padding-left:8px;padding-right:8px}
+  .card{padding:10px}
+  table{font-size:13px}
+  th,td{padding:6px 5px}
+  th.fixe,td.fixe{position:sticky;left:0;z-index:1;background:#fff;min-width:96px;max-width:140px;box-shadow:2px 0 0 #dde3ec}
+  th.fixe{background:#eef2f8}
+  .fiche,.bul,.sheet{padding:10px 8px}
+  .bul .id{grid-template-columns:1fr 1fr}
+  .sign{gap:10px}
+}
+@media print{.installer{display:none!important}.defile{overflow:visible}th.fixe,td.fixe{position:static}}
+</style>
+<link rel="manifest" href="ecole.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Enseignant">
+<script>
+/* Installation sur le téléphone + tableaux lisibles sur petit écran */
+(function(){
+  "use strict";
+  if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(function(r){return r||navigator.serviceWorker.register("sw-ecole.js")}).catch(function(e){console.warn("Service worker :",e)});
+
+  /* Chaque tableau défile dans son cadre ; la colonne Élève / Branche reste visible */
+  function ranger(){
+    document.querySelectorAll("main table, #app table").forEach(function(t){
+      if(t.parentElement&&!t.parentElement.classList.contains("defile")){
+        var d=document.createElement("div");d.className="defile";t.parentElement.insertBefore(d,t);d.appendChild(t);
+      }
+      var tete=t.rows[0];if(!tete)return;
+      var i=Array.prototype.findIndex.call(tete.cells,function(c){return /^(élève|branche)/i.test(c.textContent.trim())});
+      if(i<0||i>2)return;
+      Array.prototype.forEach.call(t.rows,function(r){
+        var c=r.cells[i];
+        if(c&&r.cells.length===tete.cells.length&&!c.classList.contains("fixe"))c.classList.add("fixe");
+      });
+    });
+  }
+  var prevu=false;
+  new MutationObserver(function(){if(prevu)return;prevu=true;requestAnimationFrame(function(){prevu=false;ranger()})}).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener("DOMContentLoaded",ranger);
+
+  /* Bouton « Installer » */
+  var installee=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,demande=null,barre=null;
+  function cacher(){if(barre){barre.remove();barre=null}}
+  function montrer(){
+    if(installee||barre||!document.body)return;
+    barre=document.createElement("div");barre.className="installer noprint";
+    var t=document.createElement("span");t.textContent="📲 Installez cette application sur votre téléphone";
+    var b=document.createElement("button");b.type="button";b.textContent="Installer";
+    var x=document.createElement("button");x.type="button";x.textContent="✕";x.className="fermer";x.setAttribute("aria-label","Fermer");
+    b.onclick=function(){
+      if(demande){demande.prompt();demande.userChoice.then(function(){demande=null;cacher()});return}
+      alert(/iphone|ipad|ipod/i.test(navigator.userAgent)
+        ?"Sur iPhone : ouvrez ce lien dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil »."
+        :"Ouvrez ce lien dans Chrome (pas dans WhatsApp), touchez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».");
+    };
+    x.onclick=cacher;
+    barre.append(t,b,x);document.body.appendChild(barre);
+  }
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();demande=e;montrer()});
+  window.addEventListener("appinstalled",function(){installee=true;cacher()});
+  window.addEventListener("load",montrer);
+})();
+</script>
+</head>
 <body>
 
 <div id="login">
@@ -284,7 +362,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
 
 if(!CONFIGURED){$('cfgWarn').textContent="Firebase n'est pas configuré : collez votre firebaseConfig en haut du script."}
 else{
-  const app=initializeApp(firebaseConfig);
+  const app=initializeApp(firebaseConfig,'enseignant'); /* session propre à l'espace enseignant */
 window.__appCheck&&window.__appCheck(app);auth=getAuth(app);
   if(PREVIEW){const b=document.createElement('div');b.style.cssText='background:#b26a00;color:#fff;text-align:center;font-size:12px;padding:4px';b.id='pvBanner';b.textContent='MODE APERÇU — sans connexion, lecture seule';document.body.prepend(b)}
   try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=initializeFirestore(app,{})}
@@ -292,16 +370,23 @@ window.__appCheck&&window.__appCheck(app);auth=getAuth(app);
   onAuthStateChanged(auth,async u=>{
     if(PREVIEW){if(!db){} else start();return}
     if(!u){stopAll();$('app').style.display='none';$('login').style.display='block';return}
+    let etape='votre profil (users)';
+    delete $('lMsg').dataset.erreur;
     try{
       const us=await getDoc(doc(db,'users',u.uid));
-      if(!us.exists()||!['titulaire','enseignant'].includes(window.__net(us.data()).role)){$('lMsg').textContent="Ce compte n'est pas un compte titulaire.";await signOut(auth);return}
+      if(!us.exists()||!['titulaire','enseignant'].includes(window.__net(us.data()).role)){$('lMsg').textContent="Ce compte n'est pas un compte titulaire ("+(u.email||'')+" : "+(us.exists()?"rôle « "+(us.data().role||'aucun')+" »":"aucune fiche utilisateur")+").";await signOut(auth);return}
       U={uid:u.uid,...window.__net(us.data())};
-      if(U.schoolId){const s=await getDoc(doc(db,'schools',U.schoolId));if(s.exists())SCH=window.__net(s.data())}
+      if(U.schoolId){try{const s=await getDoc(doc(db,'schools',U.schoolId));if(s.exists())SCH=window.__net(s.data())}catch(e){console.warn('École illisible :',e.code||e.message)}}
+      etape='l’affichage';
       $('login').style.display='none';$('app').style.display='block';
       try{start()}catch(e){toast('Erreur au chargement : '+e.message);console.error(e)}
       /* Mot de passe par défaut : changement OBLIGATOIRE tant que mdpChangeLe n'est pas enregistré */
       if(!U.mdpChangeLe)setTimeout(()=>pwOpen(true),300);
-    }catch(e){$('lMsg').textContent="Connexion impossible : "+e.message}
+    }catch(e){
+      const c=e&&e.code||'';
+      $('lMsg').dataset.erreur='1';$('lMsg').style.color='var(--bad)';
+      $('lMsg').textContent="Lecture impossible de "+etape+" — "+(c==='permission-denied'?"les règles Firestore publiées refusent l’accès.":c==='unavailable'?"réseau trop faible ou coupé. Rechargez la page.":e.message)+" (code : "+(c||'inconnu')+")";
+    }
   });
 }
 function stopAll(){unsub.forEach(u=>u());unsub=[];CL=[];C=null;ST=[];PR={};DM=[];RM=[];AU=null}
@@ -349,7 +434,7 @@ $('lBtn').onclick=async()=>{
   if(!em||!p0){m.textContent='Entrez votre e-mail et votre mot de passe.';return}
   b.disabled=true;m.style.color='var(--mute)';m.textContent='Connexion en cours…';
   try{await signInWithEmailAndPassword(auth,em,p0);$('lPass').value='';m.textContent='Chargement de votre classe…';
-    setTimeout(()=>{if($('login').style.display!=='none'&&!m.textContent.startsWith('Ce compte')){m.style.color='var(--bad)';m.textContent='Connexion réussie mais le chargement a échoué : vérifiez Internet et la publication des règles Firestore.'}b.disabled=false},12000)}
+    setTimeout(()=>{if($('login').style.display!=='none'&&!m.dataset.erreur&&!m.textContent.startsWith('Ce compte')){m.style.color='var(--mute)';m.textContent='Le chargement est long : le réseau semble faible. Patientez, ou rechargez la page.'}b.disabled=false},12000)}
   catch(e){const c=e&&e.code||'';m.style.color='var(--bad)';
     m.textContent=['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials','auth/invalid-email'].includes(c)?'E-mail ou mot de passe incorrect.':c==='auth/network-request-failed'?'Pas de connexion Internet.':c==='auth/too-many-requests'?'Trop de tentatives : patientez quelques minutes.':'Connexion impossible ('+(c||e.message)+').'}
   b.disabled=false;
@@ -450,7 +535,9 @@ async function saveAll(){
   await Promise.all(items.map(([key,q])=>{
     const p=q.kind==='pres'
       ?setDoc(doc(db,'presences',q.classId+'_'+q.date),{classId:q.classId,schoolId:q.schoolId,date:q.date,m:{[q.sid]:q.val}},{merge:true})
-      :updateDoc(doc(db,q.col,q.id),{[q.field]:q.val===null?deleteField():q.val});
+      :updateDoc(doc(db,q.col,q.id),{[q.field]:q.val===null?deleteField():q.val,
+        ...(q.col==='students'&&q.field.startsWith('notes.')?{saisieNote:q.field.slice(6)}:{}),
+        ...(q.col==='students'&&q.field.startsWith('mat.')?{saisieMat:q.field.slice(4)}:{})});
     return p.then(()=>{if(queue[key]===q)delete queue[key]}).catch(e=>{fail=e.message||String(e)});
   }));
   saving=false;

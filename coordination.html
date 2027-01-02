@@ -1,9 +1,111 @@
-<!doctype html><html lang="fr"><head><link rel="manifest" href="coordination.webmanifest"><script src="installer.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coordination</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Coordination</title>
 <meta name="theme-color" content="#087443">
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f5;color:#14231b}main{max-width:520px;margin:auto;padding:16px}h1{color:#087443;font-size:1.4rem}
-input,select,button{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;box-sizing:border-box}input,select{width:100%;margin-top:8px}button{background:#087443;color:#fff;margin-top:8px}
-section{background:#fff;border:1px solid #d5e2da;border-radius:12px;padding:12px;margin-top:12px}.h{display:none}</style></head><body><main>
-<h1>Coordination</h1>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f7f5;color:#14231b;line-height:1.4}
+header{background:#087443;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5}
+header .in{max-width:620px;margin:auto;display:flex;align-items:center;gap:12px}
+header h1{margin:0;font-size:18px;flex:1}header a{color:#fff;text-decoration:none;font-size:14px}
+main{max-width:620px;margin:auto;padding:12px}
+h3{margin:0 0 4px;font-size:17px;color:#087443}
+h4{margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#5b6b62}
+input,select,button{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #c5d3ca;border-radius:10px;min-height:44px}
+input,select{width:100%;margin-top:8px;background:#fff}
+button{background:#087443;border-color:#087443;color:#fff;font-weight:600;margin-top:10px;width:100%;cursor:pointer}
+button.sec{background:#fff;color:#14231b;border-color:#c5d3ca}
+section{background:#fff;border:1px solid #d5e2da;border-radius:14px;padding:14px;margin-bottom:12px}
+.info{color:#5b6b62;font-size:14px}
+.ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #e6eee9}
+.ligne>span{flex:1;min-width:0}.ligne small{display:block;color:#5b6b62}
+.ligne button{width:auto;margin:0;font-size:14px}
+details{border:1px solid #d5e2da;border-radius:10px;padding:0 12px;margin-top:10px}
+details[open]{padding-bottom:12px}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+.champ{margin:10px 0 0;font-size:14px}.champ+input{margin-top:4px}
+.acces{background:#eaf6ef;border:1px solid #b9dcc8;border-radius:10px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
+.h{display:none}#msg{text-align:center;font-weight:600}
+</style><style>/* mise en ordre sur téléphone */
+body{overflow-wrap:break-word}
+table,th,td{overflow-wrap:normal;word-break:normal;hyphens:manual}
+.defile{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.defile>table{max-width:none;width:100%}
+th,td{vertical-align:middle}
+td input:not([type]),td input[type=text]{min-width:120px}
+td input[type=date]{min-width:140px}
+td input.n,td input[type=number]{min-width:64px}
+td select{min-width:80px}
+.stat,.calc,input{font-variant-numeric:tabular-nums}
+.installer{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;background:#087443;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px #0004;font:14px system-ui,sans-serif}
+.installer span{flex:1}
+.installer button{width:auto;margin:0;flex:none;border:0;border-radius:8px;background:#fff;color:#087443;font-weight:700;padding:8px 14px;cursor:pointer;min-height:40px}
+.installer button.fermer{background:transparent;color:#fff;padding:8px}
+body:has(.installer){padding-bottom:80px}
+@media screen and (max-width:700px){
+  main{padding-left:8px;padding-right:8px}
+  .card{padding:10px}
+  table{font-size:13px}
+  th,td{padding:6px 5px}
+  th.fixe,td.fixe{position:sticky;left:0;z-index:1;background:#fff;min-width:96px;max-width:140px;box-shadow:2px 0 0 #dde3ec}
+  th.fixe{background:#eef2f8}
+  .fiche,.bul,.sheet{padding:10px 8px}
+  .bul .id{grid-template-columns:1fr 1fr}
+  .sign{gap:10px}
+}
+@media print{.installer{display:none!important}.defile{overflow:visible}th.fixe,td.fixe{position:static}}
+</style>
+<link rel="apple-touch-icon" href="icone-ecole-192.png">
+<link rel="manifest" href="ecole.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Coordination">
+<script>
+/* Installation sur le téléphone + tableaux lisibles sur petit écran */
+(function(){
+  "use strict";
+  if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(function(r){return r||navigator.serviceWorker.register("sw-ecole.js")}).catch(function(e){console.warn("Service worker :",e)});
+
+  /* Chaque tableau défile dans son cadre ; la colonne Élève / Branche reste visible */
+  function ranger(){
+    document.querySelectorAll("main table, #app table").forEach(function(t){
+      if(t.parentElement&&!t.parentElement.classList.contains("defile")){
+        var d=document.createElement("div");d.className="defile";t.parentElement.insertBefore(d,t);d.appendChild(t);
+      }
+      var tete=t.rows[0];if(!tete)return;
+      var i=Array.prototype.findIndex.call(tete.cells,function(c){return /^(élève|branche)/i.test(c.textContent.trim())});
+      if(i<0||i>2)return;
+      Array.prototype.forEach.call(t.rows,function(r){
+        var c=r.cells[i];
+        if(c&&r.cells.length===tete.cells.length&&!c.classList.contains("fixe"))c.classList.add("fixe");
+      });
+    });
+  }
+  var prevu=false;
+  new MutationObserver(function(){if(prevu)return;prevu=true;requestAnimationFrame(function(){prevu=false;ranger()})}).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener("DOMContentLoaded",ranger);
+
+  /* Bouton « Installer » */
+  var installee=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,demande=null,barre=null;
+  function cacher(){if(barre){barre.remove();barre=null}}
+  function montrer(){
+    if(installee||barre||!document.body)return;
+    barre=document.createElement("div");barre.className="installer noprint";
+    var t=document.createElement("span");t.textContent="📲 Installez cette application sur votre téléphone";
+    var b=document.createElement("button");b.type="button";b.textContent="Installer";
+    var x=document.createElement("button");x.type="button";x.textContent="✕";x.className="fermer";x.setAttribute("aria-label","Fermer");
+    b.onclick=function(){
+      if(demande){demande.prompt();demande.userChoice.then(function(){demande=null;cacher()});return}
+      alert(/iphone|ipad|ipod/i.test(navigator.userAgent)
+        ?"Sur iPhone : ouvrez ce lien dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil »."
+        :"Ouvrez ce lien dans Chrome (pas dans WhatsApp), touchez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».");
+    };
+    x.onclick=cacher;
+    barre.append(t,b,x);document.body.appendChild(barre);
+  }
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();demande=e;montrer()});
+  window.addEventListener("appinstalled",function(){installee=true;cacher()});
+  window.addEventListener("load",montrer);
+})();
+</script>
+</head><body>
+<header><div class="in"><h1>Coordination</h1><a href="app-ecole.html">Accueil</a></div></header>
+<main>
 <section id="login"><input id="em" type="email" placeholder="E-mail"><input id="pw" type="password" placeholder="Mot de passe"><button id="go">Se connecter</button></section>
 <div id="liste"></div><p id="msg"></p></main>
 <script type="module">
@@ -11,9 +113,9 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,collection,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyAGo_c7uWJIpWCcdwURby0xNiEHAf4pxoY",authDomain:"ripservice-ad8be.firebaseapp.com",projectId:"ripservice-ad8be",storageBucket:"ripservice-ad8be.firebasestorage.app",messagingSenderId:"574515535232",appId:"1:574515535232:web:59a7179dc9333ecb94b565"};
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),second=getAuth(initializeApp(firebaseConfig,"creation"));
+const app=initializeApp(firebaseConfig,"coordination"),auth=getAuth(app),db=getFirestore(app),second=getAuth(initializeApp(firebaseConfig,"creation"));
 const $=i=>document.getElementById(i),say=t=>$("msg").textContent=t,el=(p,t,x="")=>{const n=document.createElement(t);n.textContent=x;p.appendChild(n);return n};
-const IDS=['presence', 'messages', 'contact', 'points', 'obs'];const DIR=["prefet","directeur","chef","chef_etablissement"];let moi;
+const DIR=["prefet","directeur","chef","chef_etablissement"];let moi,nouveau=null;
 const dire=e=>say("Échec : "+(e.code||e.message));
 $("go").onclick=()=>signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value).catch(dire);
 onAuthStateChanged(auth,async u=>{
@@ -24,24 +126,52 @@ onAuthStateChanged(auth,async u=>{
     moi={uid:u.uid,...d};$("login").className="h";await charger();
   }catch(e){dire(e)}
 });
+const aboGratuit=a=>a.statut==="actif"&&a.essai===true&&!a.payeLe,aboM=a=>aboGratuit(a)?0:Number(a.montantTotal??a.total)||0,aboDuree=m=>Number(m)===12?"1 an":Number(m)>0?Number(m)+" mois":"—";
+const argent=n=>(Math.round(n*100)/100).toLocaleString("fr-FR");
+const jour=x=>{const d=x&&x.toDate?x.toDate():x?new Date(x):null;return d&&!isNaN(d)?d.toLocaleDateString("fr-FR"):"—"};
+/* Familles abonnées de l'école : qui, combien, pour quelle durée */
+async function abonnes(S,s){
+  el(S,"h4","Familles abonnées");
+  let L,V=[];
+  try{
+    const q=n=>getDocs(query(collection(db,n),where("schoolId","==",s.id)));
+    L=(await q("abonnementsParents")).docs.map(d=>d.data());
+    V=(await q("versementsEcoles")).docs.map(d=>d.data());
+  }catch(e){el(S,"div","Liste indisponible ("+(e.code||e.message)+"). Publiez les nouvelles règles Firestore.").className="info";return}
+  if(!L.length){el(S,"div","Aucune famille abonnée pour le moment.").className="info";return}
+  const payes=L.filter(a=>a.statut==="actif"&&!aboGratuit(a)),gratuits=L.filter(aboGratuit).length,pct=s.data().partEcolePct;
+  const devises=[...new Set(payes.map(a=>a.devise||"USD"))];
+  el(S,"div",payes.length+" abonnement(s) payé(s) · "+gratuits+" en mois gratuit · "+(L.length-payes.length-gratuits)+" en attente").className="info";
+  devises.forEach(d=>{
+    const l=payes.filter(a=>(a.devise||"USD")===d),total=l.reduce((t,a)=>t+aboM(a),0);
+    const part=l.reduce((t,a)=>t+aboM(a)*(Number(a.partEcolePct??pct)||0)/100,0);
+    const verse=V.filter(v=>(v.devise||"USD")===d).reduce((t,v)=>t+(Number(v.montant)||0),0);
+    el(S,"div","Argent entré : "+argent(total)+" "+d+(pct==null?"":" · part de l’école : "+argent(part)+" "+d+" · déjà reversé : "+argent(verse)+" "+d));
+  });
+  const det=el(S,"details");el(det,"summary","Voir les "+L.length+" famille(s)");
+  L.sort((a,b)=>String(a.parent||"").localeCompare(String(b.parent||""))).forEach(a=>{
+    const r=el(det,"div");r.className="ligne";const qui=el(r,"span",a.parent||"—");
+    el(qui,"small",(a.enfants||[]).map(e=>e.nom+(e.classe?" ("+e.classe+")":"")).join(", "));
+    el(qui,"small",a.statut!=="actif"?"En attente de paiement":aboGratuit(a)?"Mois gratuit · jusqu’au "+jour(a.fin):"Payé · "+aboDuree(a.mois)+" · jusqu’au "+jour(a.fin)+(a.fin&&new Date(a.fin)<new Date()?" (expiré)":""));
+    el(r,"b",argent(aboM(a))+" "+(a.devise||"USD"));
+  });
+}
 async function charger(){
   say("Chargement…");const L=$("liste");L.textContent="";
-  el(L,"button","Se déconnecter").onclick=()=>signOut(auth).then(()=>location.reload());
+  const sortie=el(L,"button","Se déconnecter");sortie.className="sec";sortie.style.margin="0 0 12px";sortie.onclick=()=>signOut(auth).then(()=>location.reload());
   const ecoles=await getDocs(query(collection(db,"schools"),where("coordinationId","==",moi.coordinationId)));
   for(const s of ecoles.docs){
     const S=el(L,"section");el(S,"h3",s.data().nom||s.id);
     const q=n=>getDocs(query(collection(db,n),where("schoolId","==",s.id)));
     const [users,classes]=await Promise.all([q("users"),q("classes")]);
     const tous=users.docs.map(x=>({id:x.id,...x.data()}));
-    el(S,"div",tous.filter(x=>x.role==="titulaire").length+" enseignant(s) · "+classes.size+" classe(s)");
-    el(S,"button","Fixer les tarifs (par mois)").onclick=()=>{
-      const services={};for(const k of IDS){const v=prompt("Prix du service « "+k+" » en CDF (0 = non proposé)",(s.data().abonnementParents||{}).services?.[k]||0);if(v===null)return;services[k]=Number(v)||0}
-      updateDoc(doc(db,"schools",s.id),{abonnementParents:{services,devise:"CDF"}}).then(()=>say("Tarifs envoyés à l’administrateur.")).catch(dire);
-    };
+    el(S,"div",tous.filter(x=>x.role==="titulaire").length+" enseignant(s) · "+classes.size+" classe(s)").className="info";
     el(S,"h4","Préfets et directeurs");
     tous.filter(x=>DIR.includes(x.role)).forEach(x=>{
-      const r=el(S,"div",(x.nom||x.id)+" ("+x.role+")"+(x.actif===false?" · désactivé":"")+" ");
-      el(r,"button",x.actif===false?"Réactiver":"Désactiver").onclick=()=>confirm("Confirmer pour "+(x.nom||x.id)+" ?")&&updateDoc(doc(db,"users",x.id),{actif:x.actif===false}).then(charger).catch(dire);
+      const r=el(S,"div");r.className="ligne";const qui=el(r,"span",x.nom||x.id);
+      el(qui,"small",(x.role==="prefet"?"Préfet":x.role==="directeur"?"Directeur":"Chef d’établissement")+(x.actif===false?" · désactivé":""));
+      const b=el(r,"button",x.actif===false?"Réactiver":"Désactiver");b.className="sec";
+      b.onclick=()=>confirm("Confirmer pour "+(x.nom||x.id)+" ?")&&updateDoc(doc(db,"users",x.id),{actif:x.actif===false}).then(charger).catch(dire);
     });
     const det=el(S,"details");el(det,"summary","Ajouter un préfet ou un directeur");
     const champ=(ph,type)=>{const i=el(det,"input");i.placeholder=ph;i.type=type;return i};
@@ -51,13 +181,32 @@ async function charger(){
       if(!nom.value.trim()||mdp.value.length<8)return say("Indiquez le nom et un mot de passe d’au moins 8 caractères.");
       try{
         const c=await createUserWithEmailAndPassword(second,mail.value.trim(),mdp.value);
-        await setDoc(doc(db,"users",c.user.uid),{nom:nom.value.trim(),email:mail.value.trim(),role:role.value,schoolId:s.id,actif:true,createdBy:moi.uid});
-        await signOut(second);await charger();say("Compte créé.");
+        try{await setDoc(doc(db,"users",c.user.uid),{nom:nom.value.trim(),email:mail.value.trim(),role:role.value,schoolId:s.id,actif:true,createdBy:moi.uid})}catch(e){await c.user.delete().catch(()=>{});throw e}
+        await signOut(second);nouveau={schoolId:s.id,ecole:s.data().nom||s.id,nom:nom.value.trim(),email:mail.value.trim(),mdp:mdp.value};await charger();say("Compte créé.");
       }catch(e){dire(e)}
     };
+    const tarifs=el(S,"details");el(tarifs,"summary","Tarifs de l’abonnement des parents (par enfant et par mois)");
+    const ab=s.data().abonnementParents||{},sv=ab.services||{},dev=el(tarifs,"select");
+    ["USD","CDF"].forEach(v=>el(dev,"option",v).value=v);dev.value=ab.devise||"USD";
+    const prix=[["presence","Présence et mouvements"],["messages","Messages de l’école"],["contact","Justifier et écrire à l’école"],["points","Points et bulletins"],["obs","Observations du titulaire"]].map(([cle,lib])=>{el(tarifs,"div",lib);const i=el(tarifs,"input");i.type="number";i.min="0";i.step="0.5";i.value=Number(sv[cle])||0;return [cle,i]});
+    const v=s.data().abonnementValide;
+    const valides=v&&v.services&&(v.devise||"USD")===(ab.devise||"USD")&&prix.every(([cle])=>Number(v.services[cle]||0)===Number(sv[cle]||0));
+    el(tarifs,"div",!s.data().abonnementParents?"Aucun tarif enregistré.":valides?"✅ Tarifs validés par l’administrateur.":"⏳ En attente de validation par l’administrateur.").className="info";
+    el(tarifs,"button","Enregistrer les tarifs").onclick=()=>{
+      const services=Object.fromEntries(prix.map(([cle,i])=>[cle,Math.max(0,Number(i.value)||0)]));
+      updateDoc(doc(db,"schools",s.id),{abonnementParents:{devise:dev.value,services}}).then(charger).then(()=>say("Tarifs enregistrés.")).catch(dire);
+    };
+    if(nouveau&&nouveau.schoolId===s.id){
+      const n=nouveau,lien=new URL("tableau-chef-etablissement.html",location.href).href,A=el(S,"div");A.className="acces";
+      el(A,"b","Accès à transmettre à "+n.nom);
+      const texte="Bonjour "+n.nom+",\nVotre compte pour "+n.ecole+" est prêt.\nLien : "+lien+"\nE-mail : "+n.email+"\nMot de passe provisoire : "+n.mdp+"\nOuvrez le lien dans Chrome puis touchez « Installer ».";
+      el(A,"button","📲 Envoyer par WhatsApp").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(texte),"_blank","noopener,noreferrer");
+      const c=el(A,"button","Copier le message");c.className="sec";c.onclick=()=>navigator.clipboard.writeText(texte).then(()=>say("Message copié.")).catch(()=>prompt("Copiez le message :",texte));
+    }
+    await abonnes(S,s);
     el(S,"h4","Classes");
     classes.forEach(c=>{const k=c.data(),p=Object.values(k.periodes||{});
-      el(S,"div",(k.nom||c.id)+" : "+p.filter(x=>x.statut==="valide").length+" période(s) validée(s), "+Object.values(k.proclame||{}).filter(x=>x&&x.fait).length+" proclamation(s)")});
+      const r=el(S,"div");r.className="ligne";const t=el(r,"span",k.nom||c.id);el(t,"small",p.filter(x=>x.statut==="valide").length+" période(s) validée(s) · "+Object.values(k.proclame||{}).filter(x=>x&&x.fait).length+" proclamation(s)")});
   }
   say(ecoles.empty?"Aucune école n’est rattachée à votre coordination.":"");
 }

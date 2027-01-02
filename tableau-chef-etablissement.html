@@ -54,7 +54,7 @@
   var acDone=0,FBV=(document.querySelector("meta[name=rip-fbv]")||{}).content||"12.18.0",AV="https://www.gstatic.com/firebasejs/"+FBV+"/";
   window.__appCheck=function(app){var k=CFG.appCheckKey;if(!k||acDone)return;
     if(window.firebase&&firebase.initializeApp){var t=0,iv=setInterval(function(){
-        if(firebase.apps&&firebase.apps.length){clearInterval(iv);if(acDone)return;acDone=1;var s=document.createElement("script");s.src=AV+"firebase-app-check-compat.js";s.onload=function(){try{firebase.appCheck().activate(k,true)}catch(e){console.error("App Check",e)}};document.head.appendChild(s)}
+        if(firebase.apps&&firebase.apps.length){clearInterval(iv);if(acDone)return;acDone=1;var s=document.createElement("script");s.src=AV+"firebase-app-check-compat.js";s.onload=function(){try{firebase.appCheck(firebase.apps[0]).activate(k,true)}catch(e){console.error("App Check",e)}};document.head.appendChild(s)}
         else if(++t>40)clearInterval(iv)},250);return}
     import(AV+"firebase-app.js").then(function(A){var t=0,iv=setInterval(function(){var a=app||A.getApps()[0];
       if(a){clearInterval(iv);if(acDone)return;acDone=1;import(AV+"firebase-app-check.js").then(function(m){m.initializeAppCheck(a,{provider:new m.ReCaptchaV3Provider(k),isTokenAutoRefreshEnabled:true})}).catch(function(e){console.error("App Check",e)})}
@@ -274,7 +274,85 @@
     .bul table{font-size:10px}
   }
 </style>
-<style>/* mobile, accessibilité, performance */img,video{max-width:100%;height:auto}html{-webkit-text-size-adjust:100%}body{overflow-wrap:anywhere}input,textarea,select{font-size:16px;max-width:100%}button,.btn,[role=button],input[type=submit]{min-height:44px}:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}table{max-width:100%}@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style></head>
+<style>/* mobile, accessibilité, performance */img,video{max-width:100%;height:auto}html{-webkit-text-size-adjust:100%}body{overflow-wrap:anywhere}input,textarea,select{font-size:16px;max-width:100%}button,.btn,[role=button],input[type=submit]{min-height:44px}:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}table{max-width:100%}@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style><style>/* mise en ordre sur téléphone */
+body{overflow-wrap:break-word}
+table,th,td{overflow-wrap:normal;word-break:normal;hyphens:manual}
+.defile{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.defile>table{max-width:none;width:100%}
+th,td{vertical-align:middle}
+td input:not([type]),td input[type=text]{min-width:120px}
+td input[type=date]{min-width:140px}
+td input.n,td input[type=number]{min-width:64px}
+td select{min-width:80px}
+.stat,.calc,input{font-variant-numeric:tabular-nums}
+.installer{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;background:#087443;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px #0004;font:14px system-ui,sans-serif}
+.installer span{flex:1}
+.installer button{width:auto;margin:0;flex:none;border:0;border-radius:8px;background:#fff;color:#087443;font-weight:700;padding:8px 14px;cursor:pointer;min-height:40px}
+.installer button.fermer{background:transparent;color:#fff;padding:8px}
+body:has(.installer){padding-bottom:80px}
+@media screen and (max-width:700px){
+  main{padding-left:8px;padding-right:8px}
+  .card{padding:10px}
+  table{font-size:13px}
+  th,td{padding:6px 5px}
+  th.fixe,td.fixe{position:sticky;left:0;z-index:1;background:#fff;min-width:96px;max-width:140px;box-shadow:2px 0 0 #dde3ec}
+  th.fixe{background:#eef2f8}
+  .fiche,.bul,.sheet{padding:10px 8px}
+  .bul .id{grid-template-columns:1fr 1fr}
+  .sign{gap:10px}
+}
+@media print{.installer{display:none!important}.defile{overflow:visible}th.fixe,td.fixe{position:static}}
+</style>
+<link rel="manifest" href="ecole.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Direction">
+<script>
+/* Installation sur le téléphone + tableaux lisibles sur petit écran */
+(function(){
+  "use strict";
+  if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(function(r){return r||navigator.serviceWorker.register("sw-ecole.js")}).catch(function(e){console.warn("Service worker :",e)});
+
+  /* Chaque tableau défile dans son cadre ; la colonne Élève / Branche reste visible */
+  function ranger(){
+    document.querySelectorAll("main table, #app table").forEach(function(t){
+      if(t.parentElement&&!t.parentElement.classList.contains("defile")){
+        var d=document.createElement("div");d.className="defile";t.parentElement.insertBefore(d,t);d.appendChild(t);
+      }
+      var tete=t.rows[0];if(!tete)return;
+      var i=Array.prototype.findIndex.call(tete.cells,function(c){return /^(élève|branche)/i.test(c.textContent.trim())});
+      if(i<0||i>2)return;
+      Array.prototype.forEach.call(t.rows,function(r){
+        var c=r.cells[i];
+        if(c&&r.cells.length===tete.cells.length&&!c.classList.contains("fixe"))c.classList.add("fixe");
+      });
+    });
+  }
+  var prevu=false;
+  new MutationObserver(function(){if(prevu)return;prevu=true;requestAnimationFrame(function(){prevu=false;ranger()})}).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener("DOMContentLoaded",ranger);
+
+  /* Bouton « Installer » */
+  var installee=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,demande=null,barre=null;
+  function cacher(){if(barre){barre.remove();barre=null}}
+  function montrer(){
+    if(installee||barre||!document.body)return;
+    barre=document.createElement("div");barre.className="installer noprint";
+    var t=document.createElement("span");t.textContent="📲 Installez cette application sur votre téléphone";
+    var b=document.createElement("button");b.type="button";b.textContent="Installer";
+    var x=document.createElement("button");x.type="button";x.textContent="✕";x.className="fermer";x.setAttribute("aria-label","Fermer");
+    b.onclick=function(){
+      if(demande){demande.prompt();demande.userChoice.then(function(){demande=null;cacher()});return}
+      alert(/iphone|ipad|ipod/i.test(navigator.userAgent)
+        ?"Sur iPhone : ouvrez ce lien dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil »."
+        :"Ouvrez ce lien dans Chrome (pas dans WhatsApp), touchez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».");
+    };
+    x.onclick=cacher;
+    barre.append(t,b,x);document.body.appendChild(barre);
+  }
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();demande=e;montrer()});
+  window.addEventListener("appinstalled",function(){installee=true;cacher()});
+  window.addEventListener("load",montrer);
+})();
+</script>
+</head>
 <body>
 <div id="login" class="login"><div class="card">
   <h2 style="margin-top:0">Espace direction — Connexion</h2>
@@ -315,7 +393,7 @@
 <div class="bar" id="clWrap"><b>Classe</b> <select id="selClasse"></select> <span id="clInfo" class="small"></span></div>
 <main>
 
-<section id="s-accueil" class="on"><div class="card" id="repCard" hidden><h3 style="margin-top:0">Réponses des parents</h3><div id="repListe"></div></div><div id="dashBody"></div></section>
+<section id="s-accueil" class="on"><div id="dashBody"></div></section>
 
 <section id="s-calendrier">
   <div id="calBody"></div>
@@ -905,8 +983,9 @@ const firebaseConfig={apiKey:"AIzaSyAGo_c7uWJIpWCcdwURby0xNiEHAf4pxoY",authDomai
   }catch(e){console.error("Garde de sécurité non installée",e)}
 })();
 
-firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(),db=firebase.firestore();
+/* Session propre à l'espace direction : se connecter ailleurs (enseignant, administration) ne la remplace pas */
+const APP=firebase.initializeApp(firebaseConfig,'direction');
+const auth=APP.auth(),db=APP.firestore();
 const KEY='maquette-ecole-rdc-v3';
 const COLS=['1re Période','2e Période','Examen 1er sem.','3e Période','4e Période','Examen 2e sem.'];
 const TRIM=['1er trimestre','2e trimestre','3e trimestre'];
@@ -1049,8 +1128,16 @@ async function flush(){
   }
   if(errs.length)throw new Error(errs[0]);
 }
+/* Chargé des appels et messages : lecture de l'école, des classes et des élèves (jamais d'écriture de ces données) */
+function startAppelListeners(){
+  const er=n=>e=>setSync('Erreur '+n+' : '+e.message,true),maj=()=>{rebuild();try{renderHeader()}catch(e){}renderAbos()};
+  UNS.push(db.collection('schools').doc(SID).onSnapshot(s=>{RAW.school=s.exists?window.__net(s.data()):null;maj()},er('école')));
+  UNS.push(db.collection('classes').where('schoolId','==',SID).onSnapshot(q=>{RAW.classes={};q.forEach(d=>RAW.classes[d.id]=window.__net(d.data()));maj()},er('classes')));
+  UNS.push(db.collection('students').where('schoolId','==',SID).onSnapshot(q=>{RAW.eleves={};q.forEach(d=>RAW.eleves[d.id]=window.__net(d.data()));maj()},er('élèves')));
+  startAboListeners();
+}
 function save(){
-  if(!SID)return;pending=true;clearTimeout(saveT);setSync('Enregistrement…');
+  if(!SID||(ME_USER&&ME_USER.role==='appel'))return;pending=true;clearTimeout(saveT);setSync('Enregistrement…');
   saveT=setTimeout(async()=>{
     try{await flush();setSync('✓ Enregistré')}catch(e){setSync('Échec : '+e.message,true)}
     pending=false;if(needSync){needSync=false;applyData()}
@@ -1065,12 +1152,12 @@ const focusedInput=()=>{const a=document.activeElement;return !!a&&/INPUT|SELECT
 function applyData(){
   const first=!started;started=true;
   try{rebuild();if(first||!focusedInput()){renderAll()}}catch(e){console.error(e);setSync('Erreur : '+e.message,true)}
-  try{if(first||!focusedInput())applyRole(first)}catch(e){console.error(e)}
+  try{if(first||!focusedInput())applyRole(first)}catch(e){console.error(e);setSync('Erreur d\'affichage : '+e.message,true)}
 }
 function onData(){if(pending){needSync=true;return}applyData()}
 function stopAll(){UNS.forEach(u=>u());UNS=[];RAW={school:null,classes:{},eleves:{},users:{}};LAST={};started=false;AB=[];VR=[];DL=[];RM=[];DMD=[];AUT=[];IMP=[]}
 function startListeners(){
-  const L={},chk=()=>{if(L.s&&L.c&&L.e&&L.u)onData()},er=n=>e=>{setSync('Erreur '+n+' : '+e.message,true);const lm=$('lgMsg');if(lm&&!$('login').classList.contains('hide')){lm.className='small fail';lm.textContent='Accès refusé ou impossible ('+n+') : '+e.message}};
+  const L={},chk=()=>{window._attente=[['s','école'],['c','classes'],['e','élèves'],['u','titulaires']].filter(x=>!L[x[0]]).map(x=>x[1]);if(L.s&&L.c&&L.e&&L.u)onData()},er=n=>e=>{setSync('Erreur '+n+' : '+e.message,true);const lm=$('lgMsg');if(lm&&!$('login').classList.contains('hide')){lm.className='small fail';lm.textContent='Accès refusé ou impossible ('+n+') : '+e.message}};
   UNS.push(db.collection('schools').doc(SID).onSnapshot(s=>{RAW.school=s.exists?window.__net(s.data()):null;L.s=1;chk()},er('école')));
   UNS.push(db.collection('classes').where('schoolId','==',SID).onSnapshot(q=>{RAW.classes={};q.forEach(d=>RAW.classes[d.id]=window.__net(d.data()));L.c=1;chk()},er('classes')));
   UNS.push(db.collection('students').where('schoolId','==',SID).onSnapshot(q=>{RAW.eleves={};q.forEach(d=>RAW.eleves[d.id]=window.__net(d.data()));L.e=1;chk()},er('élèves')));
@@ -1080,6 +1167,7 @@ function startListeners(){
   UNS.push(db.collection('demandesImpression').where('schoolId','==',SID).onSnapshot(q=>{IMP=q.docs.map(d=>({id:d.id,...window.__net(d.data())})).sort((a,b)=>(b.creeLe?.toMillis?.()||0)-(a.creeLe?.toMillis?.()||0));renderImpReq()},e=>console.warn('Impressions :',e.message)));
   UNS.push(db.collection('autorisationsModification').where('schoolId','==',SID).onSnapshot(q=>{AUT=q.docs.map(d=>({id:d.id,...window.__net(d.data())}));renderModif();renderDash()},e=>console.warn('Autorisations :',e.message)));
   startAboListeners();
+  window._attente=['école','classes','élèves','titulaires'];
 }
 const DIR_ROLES=['prefet','directeur','chef','chef_etablissement'];
 function initAuth(){
@@ -1089,9 +1177,10 @@ function initAuth(){
     try{
       const us=await db.collection('users').doc(u.uid).get(),d=us.exists?window.__net(us.data()):null;
       if(!d||(!DIR_ROLES.includes(d.role)&&d.role!=='appel')){$('lgMsg').textContent=d&&d.role==='titulaire'?"Ce compte est un compte titulaire : utilisez l'espace enseignant.":"Ce compte n'a pas accès à l'espace direction.";await auth.signOut();return}
+      if(d.actif===false){$('lgMsg').textContent="Ce compte est désactivé.";await auth.signOut();return}
       if(!d.schoolId){$('lgMsg').textContent="Ce compte n'est rattaché à aucune école.";await auth.signOut();return}
       SID=d.schoolId;ME=u.uid;
-      if(d.role==='appel'){ME_USER={id:u.uid,role:'appel',nom:d.nom||u.email,login:u.email,cid:null};S=load();S.users=[ME_USER];startAboListeners();applyRole(true);return}
+      if(d.role==='appel'){ME_USER={id:u.uid,role:'appel',nom:d.nom||u.email,login:u.email,cid:null};S=load();S.users=[ME_USER];startAppelListeners();applyRole(true);return}
       ME_USER={id:u.uid,role:'prefet',nom:d.nom||u.email,login:u.email,cid:null};
       S=load();S.users=[ME_USER];startListeners();
     }catch(e){$('lgMsg').textContent='Connexion impossible : '+e.message;auth.signOut()}
@@ -1104,7 +1193,7 @@ async function doLogin(){
   b.disabled=true;m.className='small';m.textContent='Connexion en cours…';
   try{await auth.signInWithEmailAndPassword(em,pw0);$('lgPass').value='';m.textContent='Chargement des données…';
     if(pw0===DEFAULT_PW)setTimeout(()=>pwOpen(true),1500);
-    setTimeout(()=>{if(!$('login').classList.contains('hide')&&!/^Ce compte/.test(m.textContent)){m.className='small fail';m.textContent='Connexion réussie mais le chargement a échoué : vérifiez Internet et la publication des règles Firestore ('+($('syncMsg').textContent||'aucun détail')+').'}},12000)}
+    setTimeout(()=>{if(!$('login').classList.contains('hide')&&!/^Ce compte/.test(m.textContent)){if(/^(Accès refusé|Connexion impossible)/.test(m.textContent))return;const att=window._attente,err=$('syncMsg').textContent;m.className='small';m.textContent=err&&/Erreur/.test(err)?err:'Le chargement est long (réseau faible ?). En attente : '+(att&&att.length?att.join(', '):'votre profil')+'. Patientez, ou rechargez la page.'}},12000)}
   catch(e){const c=e&&e.code||'';m.className='small fail';
     m.textContent=['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials','auth/invalid-email'].includes(c)?'E-mail ou mot de passe incorrect.':c==='auth/network-request-failed'?'Pas de connexion Internet.':c==='auth/too-many-requests'?'Trop de tentatives : patientez quelques minutes.':'Connexion impossible ('+(c||e.message)+').'}
   b.disabled=false;
@@ -1117,8 +1206,9 @@ async function mkTitulaire(){
   if(pass.length<6){alert('Le mot de passe doit avoir au moins 6 caractères.');return}
   try{
     const app2=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(firebaseConfig,'sec');
-    const cred=await app2.auth().createUserWithEmailAndPassword(email,pass);const tuid=cred.user.uid;await app2.auth().signOut();
-    await db.collection('users').doc(tuid).set({role:'titulaire',nom,email,telephone:tel,schoolId:SID,createdBy:ME});
+    const cred=await app2.auth().createUserWithEmailAndPassword(email,pass);const tuid=cred.user.uid;
+    try{await db.collection('users').doc(tuid).set({role:'titulaire',nom,email,telephone:tel,schoolId:SID,createdBy:ME,actif:true})}catch(e){await cred.user.delete().catch(()=>{});throw e}
+    await app2.auth().signOut();
     const c=mkClasse($('tNiv').value,cl,$('tSec').value.trim(),$('tOpt').value.trim());
     c.cours=[];c.titulaire=nom;c.titulaireUid=tuid;c.chef=(me()||{}).nom||'';
     S.classes.push(c);S.cc=c.id;ensure();save();renderAll();
@@ -1176,6 +1266,13 @@ function renderHeader(){
 const FE=[['ministere','Ministère (en-tête)'],['province','Province'],['proved','Province éducationnelle'],['sousDiv','Sous-division'],['ville','Ville'],['commune','Commune'],['nom',"Nom de l'établissement"],['code',"Code de l'école"],['devise','Devise des frais (ex. USD, CDF)']];
 const ABO_SERV=[['presence','Présence et mouvements'],['messages',"Messages de l'école"],['contact',"Justifier et écrire à l'école"],['points','Points et bulletins'],['obs','Observations du titulaire']];
 function renderAbo(){
+  const carte=$('aboCard');if(carte)carte.style.display=(RAW.school&&RAW.school.coordinationId)?'none':'';
+  if(carte){
+    let et=$('aboVal');if(!et){et=document.createElement('p');et.id='aboVal';et.className='small';carte.appendChild(et)}
+    const a=(RAW.school&&RAW.school.abonnementParents)||null,v=(RAW.school&&RAW.school.abonnementValide)||null;
+    const ok=a&&v&&v.services&&(v.devise||'USD')===(a.devise||'USD')&&ABO_SERV.every(([k])=>Number(v.services[k]||0)===Number((a.services||{})[k]||0));
+    et.textContent=!a?'':ok?'✅ Tarifs validés par l’administrateur.':'⏳ En attente de validation par l’administrateur.';
+  }
   const box=$('aboF');if(!box||box.contains(document.activeElement))return;
   const ab=(RAW.school&&RAW.school.abonnementParents)||{},sv=ab.services||{},dv=ab.devise||'USD';
   box.innerHTML=`<div><label>Devise</label><select id="aboDev" style="width:100%"><option${dv==='USD'?' selected':''}>USD</option><option${dv==='CDF'?' selected':''}>CDF</option></select></div>`+
@@ -1462,21 +1559,17 @@ let AB=[],VR=[],DL=[];
 const money2=n=>(Math.round((Number(n)||0)*100)/100).toString().replace('.',',');
 const aboDate=a=>{const t=a.creeLe;return t&&t.toDate?t.toDate():(t?new Date(t):null)};
 const fdt=d=>d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'—';
-const REP={},REPVU=new Set();
-function repEcouter(){AB.filter(a=>a.statut==='actif'&&!REPVU.has(a.id)).forEach(a=>{REPVU.add(a.id);
-  UNS.push(db.collection('abonnementsParents').doc(a.id).collection('echanges').where('auteurType','==','parent').onSnapshot(q=>{
-    q.forEach(d=>{REP[a.id+d.id]=d.data()});repAfficher()},()=>REPVU.delete(a.id)))})}
-function repAfficher(){const t=v=>v&&v.toMillis?v.toMillis():0,l=Object.values(REP).sort((x,y)=>t(y.creeLe)-t(x.creeLe)).slice(0,30),box=$('repListe');
-  $('repCard').hidden=!l.length;box.textContent='';
-  l.forEach(r=>{const p=document.createElement('p');p.style.whiteSpace='pre-wrap';p.textContent=(r.auteurNom||'Parent')+(r.eleveNom?' ('+r.eleveNom+')':'')+' : '+(r.texte||'')+'\n'+(r.sujet||'')+', '+new Date(t(r.creeLe)||Date.now()).toLocaleString('fr-FR');box.appendChild(p)})}
 function startAboListeners(){
   const er=n=>e=>setSync('Erreur '+n+' : '+e.message,true);
-  UNS.push(db.collection('abonnementsParents').where('schoolId','==',SID).onSnapshot(q=>{AB=[];q.forEach(d=>AB.push({id:d.id,...window.__net(d.data())}));renderAbos();repEcouter()},er('abonnés')));
+  UNS.push(db.collection('abonnementsParents').where('schoolId','==',SID).onSnapshot(q=>{AB=[];q.forEach(d=>AB.push({id:d.id,...window.__net(d.data())}));renderAbos()},er('abonnés')));
   if(ME_USER&&ME_USER.role==='prefet'){
     UNS.push(db.collection('versementsEcoles').where('schoolId','==',SID).onSnapshot(q=>{VR=[];q.forEach(d=>VR.push({id:d.id,...window.__net(d.data())}));renderAbos()},er('versements')));
     UNS.push(db.collection('users').where('schoolId','==',SID).where('role','==','appel').onSnapshot(q=>{DL=[];q.forEach(d=>DL.push({id:d.id,...window.__net(d.data())}));renderAbos()},er('accès liste')));
   }
 }
+const aboGratuit=a=>a.statut==='actif'&&a.essai===true&&!a.payeLe;
+const aboM=a=>aboGratuit(a)?0:Number(a.montantTotal??a.total)||0;
+const aboDuree=m=>Number(m)===12?'1 an':Number(m)>0?Number(m)+' mois':'—';
 function renderAbos(){
   const box=$('aboList');if(!box)return;
   try{renderWaBox()}catch(e){console.warn(e)}
@@ -1488,12 +1581,12 @@ function renderAbos(){
   const pctS=RAW.school&&typeof RAW.school.partEcolePct==='number'?RAW.school.partEcolePct:null;
   const pctOf=a=>typeof a.partEcolePct==='number'?a.partEcolePct:pctS;
   const rows=AB.filter(a=>!lim||(aboDate(a)&&aboDate(a)>=lim)).sort((x,y)=>(aboDate(y)||0)-(aboDate(x)||0));
-  const act=rows.filter(a=>a.statut==='actif');
+  const act=rows.filter(a=>a.statut==='actif'&&!aboGratuit(a));
   if(dir){
-    const tot=act.reduce((t,a)=>t+(Number(a.total)||0),0);
+    const tot=act.reduce((t,a)=>t+aboM(a),0);
     const known=act.every(a=>pctOf(a)!=null);
-    const pe=act.reduce((t,a)=>t+(Number(a.total)||0)*(pctOf(a)||0)/100,0);
-    const dueAll=AB.filter(a=>a.statut==='actif').reduce((t,a)=>t+(Number(a.total)||0)*(pctOf(a)||0)/100,0);
+    const pe=act.reduce((t,a)=>t+aboM(a)*(pctOf(a)||0)/100,0);
+    const dueAll=AB.filter(a=>a.statut==='actif').reduce((t,a)=>t+aboM(a)*(pctOf(a)||0)/100,0);
     const verse=VR.reduce((t,v)=>t+(Number(v.montant)||0),0);
     const card=(l,v)=>`<div style="flex:1;min-width:140px;border:1px solid #d5dbe5;border-radius:8px;padding:10px"><div class="small">${l}</div><b style="font-size:18px">${v}</b></div>`;
     $('aboSum').innerHTML=(pctS==null?'<div class="note">Le pourcentage de l\'école n\'a pas encore été défini par l\'administrateur : les parts ne peuvent pas être calculées.</div>':`<p class="small">Répartition fixée : <b>${pctS} %</b> pour l'école, <b>${100-pctS} %</b> pour la plateforme.</p>`)+
@@ -1502,18 +1595,21 @@ function renderAbos(){
     $('aboVers').innerHTML='<h3 style="margin-top:0">Versements reçus de la plateforme</h3>'+(VR.length?'<table><tr><th>Date</th><th>Montant</th><th>Note</th></tr>'+VR.slice().sort((x,y)=>((y.date&&y.date.seconds)||0)-((x.date&&x.date.seconds)||0)).map(v=>`<tr><td>${fdt(v.date&&v.date.toDate?v.date.toDate():null)}</td><td>${money2(v.montant)} ${esc(v.devise||dev)}</td><td>${esc(v.note||'')}</td></tr>`).join('')+'</table>':'<p class="small">Aucun versement enregistré pour le moment.</p>');
     $('aboDl').innerHTML=DL.length?'<table><tr><th>Nom</th><th>E-mail</th><th></th></tr>'+DL.map(u=>`<tr><td>${esc(u.nom)}</td><td>${esc(u.email)}</td><td><button class="btn sec" data-dl="${u.id}">📲 Lien / WhatsApp</button></td></tr>`).join('')+'</table>':'<p class="small">Aucune personne n\'a encore accès à la liste.</p>';
   }else $('aboSum').innerHTML=`<p class="small">Lecture seule · ${act.length} abonnement(s) payé(s).</p>`;
-  box.innerHTML=rows.length?`<table><tr><th>Date</th><th>Parent</th><th>Élèves</th><th>Services choisis</th><th>Valable jusqu'au</th>${dir?'<th>Montant</th>':''}<th>Statut</th></tr>`+rows.map(a=>{
+  const parDuree=[1,3,6,12].map(m=>[m,act.filter(a=>Number(a.mois)===m).length]).filter(x=>x[1]);
+  if(parDuree.length)$('aboSum').insertAdjacentHTML('beforeend','<p class="small">Abonnements payés par durée : '+parDuree.map(x=>'<b>'+aboDuree(x[0])+'</b> : '+x[1]).join(' · ')+'</p>');
+  box.innerHTML=rows.length?`<table><tr><th>Date</th><th>Parent</th><th>Élèves</th><th>Services choisis</th><th>Durée</th><th>Valable jusqu'au</th>${dir?'<th>Montant</th>':''}<th>Statut</th></tr>`+rows.map(a=>{
     const sv=(a.servicesNoms||a.services||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join(' ');
     const el=(a.enfants||[]).map(k=>`<b>${esc(k.nom)}</b> <span class="small">(${esc(k.classe)})</span>`).join('<br>');
-    return `<tr><td>${fdt(aboDate(a))}</td><td>${esc(a.parent)}<br><span class="small">${esc(a.phone)}</span></td><td>${el}</td><td>${sv}</td><td>${a.fin?fdt(new Date(a.fin)):'—'}</td>${dir?`<td>${money2(a.total)} ${esc(a.devise||dev)}</td>`:''}<td>${a.statut==='actif'?'<span class="tag ok">Payé</span>':'<span class="tag wait">En attente de paiement</span>'}</td></tr>`}).join('')+'</table>':'<p class="small">Aucun abonné pour cette période.</p>';
+    return `<tr><td>${fdt(aboDate(a))}</td><td>${esc(a.parent)}<br><span class="small">${esc(a.phone)}</span></td><td>${el}</td><td>${sv}</td><td><b>${aboGratuit(a)?'Mois gratuit':aboDuree(a.mois)}</b></td><td>${a.fin?fdt(new Date(a.fin)):'—'}</td>${dir?`<td>${money2(aboM(a))} ${esc(a.devise||dev)}</td>`:''}<td>${a.statut==='actif'?'<span class="tag ok">'+(aboGratuit(a)?'Gratuit':'Payé')+'</span>':'<span class="tag wait">En attente de paiement</span>'}</td></tr>`}).join('')+'</table>':'<p class="small">Aucun abonné pour cette période.</p>';
 }
 async function mkAppel(){
   const nom=$('apNom').value.trim(),email=$('apMail').value.trim().toLowerCase(),pass=$('apPin').value.trim(),tel=$('apTel').value.trim();
   if(!nom||!email||pass.length<6){alert("Renseignez le nom, l'e-mail et un mot de passe de 6 caractères minimum.");return}
   try{
     const app2=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(firebaseConfig,'sec');
-    const cr=await app2.auth().createUserWithEmailAndPassword(email,pass);const id2=cr.user.uid;await app2.auth().signOut();
-    await db.collection('users').doc(id2).set({role:'appel',nom,email,telephone:tel,schoolId:SID,createdBy:ME,actif:true});
+    const cr=await app2.auth().createUserWithEmailAndPassword(email,pass);const id2=cr.user.uid;
+    try{await db.collection('users').doc(id2).set({role:'appel',nom,email,telephone:tel,schoolId:SID,createdBy:ME,actif:true})}catch(e){await cr.user.delete().catch(()=>{});throw e}
+    await app2.auth().signOut();
     ['apNom','apMail','apTel'].forEach(i=>$(i).value='');
     credOpen({nom,email,pass,tel,role:'appel',roleLabel:'Appels et messages (lecture seule)',ecole:(S.ecole&&S.ecole.nom)||''});
   }catch(e){alert(e.code==='auth/email-already-in-use'?'Cet e-mail a déjà un compte.':'Échec : '+e.message)}
@@ -2034,7 +2130,7 @@ const waLink=(tel,txt)=>'https://wa.me/'+credTel(tel)+'?text='+encodeURIComponen
 function recipientsFor(e,svc){ /* seuls les parents abonnés (actif) au service concerné */
   const p=parentOf(e);if(!p||!p.abo)return null;
   const a=p.abo;if(!aboActif(a))return null;if(!(a.services||[]).includes(svc))return null;
-  return {tel:p.tel,nom:p.nom||a.parent||''};
+  return {tel:p.tel,nom:p.nom||a.parent||'',abId:a.id};
 }
 function waResults(key){
   const C=cur(),u=procUnits(C).find(x=>x[0]===key);if(!C||!u)return;
@@ -2060,10 +2156,16 @@ function renderWaBox(){
   S.eleves.filter(e=>!cl||e.cid==cl).forEach(e=>{const to=recipientsFor(e,sel);if(!to)return;const k=credTel(to.tel);(seen[k]=seen[k]||{to,kids:[]}).kids.push(e)});
   Object.values(seen).forEach(x=>R.push(x));
   /* parents abonnés sans lien élève : pour « messages », on les inclut si la classe n'est pas filtrée */
-  if(!cl&&sel==='messages')AB.filter(a=>aboActif(a)&&(a.services||[]).includes(sel)&&!seen[credTel(a.phone)]).forEach(a=>R.push({to:{tel:a.phone,nom:a.parent||''},kids:[]}));
+  if(!cl&&sel==='messages')AB.filter(a=>aboActif(a)&&(a.services||[]).includes(sel)&&!seen[credTel(a.phone)]).forEach(a=>R.push({to:{tel:a.phone,nom:a.parent||'',abId:a.id},kids:[]}));
   const txt=tx||'';
   box.innerHTML='<h3 style="margin-top:0">📲 Écrire aux parents abonnés (WhatsApp)</h3><p class="small">Seuls les parents <b>abonnés</b> au service choisi sont destinataires. Le message s\'ouvre dans WhatsApp, un parent à la fois.</p><div class="grid"><div><label>Type</label><select id="waSvc" onchange="renderWaBox()" style="width:100%">'+opts+'</select></div><div><label>Classe</label><select id="waCl" onchange="renderWaBox()" style="width:100%">'+cls+'</select></div></div><label>Message</label><textarea id="waTx" rows="3" oninput="renderWaList()" style="width:100%;box-sizing:border-box" placeholder="ex. Réunion des parents samedi à 9 h.">'+esc(txt)+'</textarea><div id="waList"></div>';
   window._waR=R;renderWaList();
+}
+/* Garde une trace du message dans l'espace du parent abonné */
+function noterMessage(l){
+  const id=l.getAttribute('data-ech'),texte=(($('waTx')||{}).value||'').trim().slice(0,2000),s=$('waSvc');
+  if(!id||!texte||!SID)return;
+  db.collection('abonnementsParents').doc(id).collection('echanges').add({auteurType:'ecole',auteurUid:ME,auteurNom:(ME_USER&&ME_USER.nom)||'École',texte,sujet:s?s.options[s.selectedIndex].text:'',eleveNom:l.getAttribute('data-eleve')||'',creeLe:firebase.firestore.FieldValue.serverTimestamp(),lu:false}).catch(e=>setSync('Message non enregistré : '+e.message,true));
 }
 function renderWaList(){
   const R=window._waR||[],tx=($('waTx')||{}).value||'',E=S.ecole||{},sel=($('waSvc')||{}).value,out=$('waList');if(!out)return;
@@ -2071,7 +2173,7 @@ function renderWaList(){
   out.innerHTML='<p class="small" style="margin:8px 0 4px">'+R.length+' destinataire(s) abonné(s)</p><div class="wrap"><table><tr><th class="l">Parent</th><th class="l">Élève(s)</th><th></th></tr>'+R.map(x=>{
     const kids=x.kids.map(k=>full(k).trim());
     const m='Bonjour '+x.to.nom+',\n'+(E.nom||'L\'école')+'\n'+(sel==='presence'&&kids.length?kids.join(', ')+' : ':'')+tx;
-    return '<tr><td class="l">'+esc(x.to.nom)+'<br><span class="small">'+esc(x.to.tel)+'</span></td><td class="l small">'+esc(kids.join(', '))+'</td><td>'+(tx.trim()?'<a class="btn" style="background:#25d366;color:#fff;text-decoration:none" target="_blank" rel="noopener" href="'+waLink(x.to.tel,m)+'">📲 Envoyer</a>':'<span class="small">Écrivez un message</span>')+'</td></tr>'}).join('')+'</table></div>';
+    return '<tr><td class="l">'+esc(x.to.nom)+'<br><span class="small">'+esc(x.to.tel)+'</span></td><td class="l small">'+esc(kids.join(', '))+'</td><td>'+(tx.trim()?'<a class="btn" style="background:#25d366;color:#fff;text-decoration:none" target="_blank" rel="noopener" data-ech="'+esc(x.to.abId||'')+'" data-eleve="'+esc(kids.join(', '))+'" onclick="noterMessage(this)" href="'+waLink(x.to.tel,m)+'">📲 Envoyer</a>':'<span class="small">Écrivez un message</span>')+'</td></tr>'}).join('')+'</table></div>';
 }
 
 /* ===== Utilitaires ===== */
