@@ -5,7 +5,7 @@
   if(window.__net)return;
   var CFG=window.__cfg||{};
   var APP=!!document.querySelector("meta[name=rip-page]");   /* page connectée (tableau de bord / administration) */
-  var WLIM=APP?300:12;
+  var WLIM=APP?5000:12;
   /* ---------- 1. Nettoyage des données ---------- */
   var CTRL=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,
       TAG=/<\s*\/?\s*[a-zA-Z!?][^>]*>?/g,PROTO=/\b(?:java|vb)script\s*:/gi,HANDLER=/\bon([a-z]{3,20})\s*=/gi,
