@@ -61,12 +61,56 @@ body:has(.installer){padding-bottom:80px}
   "use strict";
   if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(function(r){return r||navigator.serviceWorker.register("sw-ecole.js")}).catch(function(e){console.warn("Service worker :",e)});
 
+  /* Mise en forme sur téléphone : fiches pour « Abonnés » et « Branches », tableaux sans lettres coupées */
+  var style=document.createElement("style");
+  style.textContent="@media screen and (max-width:700px){"
+   +"table th,table td{overflow-wrap:normal;word-break:normal}"
+   +"table:not(.cartes) th,table:not(.cartes) td.court{white-space:nowrap}"
+   +"table:not(.cartes) td.long{min-width:170px}"
+   +"table.cartes,table.cartes tbody{display:block;width:100%;border:0}"
+   +"table.cartes tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;border:1px solid #cfd8e6;border-radius:12px;padding:10px;margin-bottom:12px;background:#fff}"
+   +"table.cartes tr.tete{display:none}"
+   +"table.cartes td{display:block;grid-column:1/-1;border:0;padding:0;text-align:left;min-width:0;position:static;background:none}"
+   +"table.cartes td[data-l]:not([data-l=''])::before{content:attr(data-l);display:block;font-size:11px;color:#667;margin-bottom:2px}"
+   +"table.cartes td.demi{grid-column:span 3}table.cartes td.tiers{grid-column:span 2;background:#eef2f8;border-radius:8px;padding:6px;text-align:center}"
+   +"table.cartes td input{width:100%!important;min-width:0;box-sizing:border-box}"
+   +"table.cartes td .tag{margin:0 4px 4px 0}"
+   +"table.cartes td:empty{display:none}"
+   +"}";
+  (document.head||document.documentElement).appendChild(style);
+
+  var COURT=[[/^1re période$/i,"P1"],[/^2e période$/i,"P2"],[/^3e période$/i,"P3"],[/^4e période$/i,"P4"],[/^examen 1er sem\.?$/i,"Ex. S1"],[/^examen 2e sem\.?$/i,"Ex. S2"]];
+  function former(t){
+    var tete=t.rows[0];if(!tete)return false;
+    var noms=Array.prototype.map.call(tete.cells,function(c){return c.textContent.trim()});
+    var abo=noms.indexOf("Parent")>=0&&noms.indexOf("Services choisis")>=0;
+    var branches=noms[0]==="Branche"&&noms.indexOf("Max période")>=0;
+    var etroit=window.matchMedia("screen and (max-width:700px)").matches;
+    Array.prototype.forEach.call(t.rows,function(r,n){
+      Array.prototype.forEach.call(r.cells,function(c,i){
+        if(abo||branches){
+          if(n===0)return;
+          c.setAttribute("data-l",noms[i]||"");
+          if(abo&&/^(Date|Durée|Valable|Montant|Statut)/.test(noms[i]))c.classList.add("demi");
+          if(branches&&/^Max (exam|sem|année)/.test(noms[i]))c.classList.add("tiers");
+        }else if(c.tagName==="TH"){
+          if(etroit)COURT.forEach(function(x){if(x[0].test(c.textContent.trim()))c.textContent=x[1]});
+        }else if(!c.querySelector("input,select,textarea,button")){
+          c.classList.add(c.textContent.trim().length<=30?"court":"long");
+        }
+      });
+    });
+    if(abo||branches){tete.classList.add("tete");t.classList.add("cartes")}
+    return abo||branches;
+  }
+
   /* Chaque tableau défile dans son cadre ; la colonne Élève / Branche reste visible */
   function ranger(){
     document.querySelectorAll("main table, #app table").forEach(function(t){
       if(t.parentElement&&!t.parentElement.classList.contains("defile")){
         var d=document.createElement("div");d.className="defile";t.parentElement.insertBefore(d,t);d.appendChild(t);
       }
+      if(former(t))return;
       var tete=t.rows[0];if(!tete)return;
       var i=Array.prototype.findIndex.call(tete.cells,function(c){return /^(élève|branche)/i.test(c.textContent.trim())});
       if(i<0||i>2)return;
